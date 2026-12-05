@@ -1,0 +1,91 @@
+---
+layout: default
+title: People Stopwatch
+permalink: /stopwatch/
+body_class: stopwatch-page
+stylesheet: /css/stopwatch.css
+excerpt: Time one person at a time, add up their turns, and export a time report.
+---
+<main class="stopwatch" id="main">
+  <header class="stopwatch-heading">
+    <h1>People Stopwatch</h1>
+    <p>Starting a clock pauses the previous one. Times add up across turns.</p>
+    <a href="{{ site.baseurl }}/">Back to site</a>
+  </header>
+
+  <noscript><p>JavaScript is required to use the stopwatches. Enable it and reload this page.</p></noscript>
+
+  <div id="stopwatch-app" hidden>
+    <section aria-labelledby="people-heading">
+      <h2 id="people-heading" class="visually-hidden">Stopwatches</h2>
+      <div class="stopwatch-toolbar">
+        <form id="add-person-form" class="stopwatch-add">
+          <label for="person-name" class="visually-hidden">Person's name</label>
+          <input id="person-name" type="text" maxlength="80" placeholder="Person's name" autocomplete="off">
+          <button type="submit">Add person</button>
+        </form>
+        <div class="stopwatch-controls">
+          <button id="pause-timing" type="button" class="secondary" disabled>Pause timing</button>
+          <button id="finish-session" type="button" disabled>Pause &amp; show report</button>
+          <button id="reset-session" type="button" class="secondary" disabled>Reset times</button>
+        </div>
+      </div>
+      <div class="stopwatch-summary">
+        <p id="people-count">0 stopwatches</p>
+        <p id="session-status" class="stopwatch-status" role="status" aria-live="polite"></p>
+        <p>Total timed: <output id="total-time" aria-live="off">00:00:00.0</output></p>
+      </div>
+      <p id="empty-state" class="stopwatch-empty">Add a person to start timing.</p>
+      <ul id="people" class="stopwatch-people" aria-label="People's stopwatches"></ul>
+    </section>
+
+    <details id="stopwatch-notes" class="stopwatch-help">
+      <summary>Saving and reset help</summary>
+      <p id="storage-notice">Saved in this browser only. A running stopwatch keeps
+        counting if you close the page. Download a report before you clear browser data.</p>
+      <p>Reset times starts a new session and keeps the names. Download the current
+        report first if you need to keep it.</p>
+    </details>
+
+    <section id="report" class="stopwatch-report" aria-labelledby="report-heading" hidden>
+      <div class="stopwatch-section-heading">
+        <h2 id="report-heading" tabindex="-1">Time report</h2>
+        <p>All stopwatches are paused. Start any clock to continue.</p>
+      </div>
+      <p id="report-dates" class="stopwatch-help"></p>
+      <p class="stopwatch-help">Time is shown as hours:minutes:seconds.milliseconds.
+        Share is each person's part of the total timed time.</p>
+      <div class="stopwatch-table-wrap" tabindex="0" role="region" aria-label="Time report table">
+        <table>
+          <caption class="visually-hidden">Total time for each person across all turns</caption>
+          <thead>
+            <tr><th scope="col">Person</th><th scope="col">Time</th><th scope="col">Share</th><th scope="col">Turns</th></tr>
+          </thead>
+          <tbody id="report-rows"></tbody>
+          <tfoot>
+            <tr><th scope="row">Total</th><td id="report-total"></td><td id="report-share"></td><td id="report-turns"></td></tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="stopwatch-controls">
+        <button id="download-report" type="button">Download CSV</button>
+        <button id="print-report" type="button" class="secondary">Print report</button>
+        <button id="back-to-clocks" type="button" class="secondary">Back to clocks</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<template id="person-template">
+  <li class="stopwatch-card">
+    <div class="stopwatch-card-heading">
+      <label><span class="visually-hidden">Name</span><input type="text" maxlength="80" data-field="name" autocomplete="off"></label>
+      <button type="button" data-action="remove" class="secondary" title="Remove person">&#215;</button>
+    </div>
+    <output class="stopwatch-time" data-field="time" aria-live="off">00:00:00.0</output>
+    <span class="stopwatch-person-status visually-hidden" data-field="status">Ready</span>
+    <button type="button" data-action="toggle">Start</button>
+  </li>
+</template>
+
+<script src="{{ '/assets/javascripts/stopwatch.js' | prepend: site.baseurl }}" defer></script>
