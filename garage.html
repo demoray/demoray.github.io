@@ -1943,6 +1943,8 @@ permalink: /garage/
   const zoomStep = 1.2
   let zoom = zoomStep ** 3,
     fitOrbit = true,
+    orbitCenterX = 0,
+    orbitCenterY = 0,
     boxes = [],
     plan = null,
     drag = null
@@ -1962,6 +1964,7 @@ permalink: /garage/
     view.value = name
     ;[yaw, pitch, wallOnly = null] = views[name]
     fitOrbit = name === 'Orbit'
+    orbitCenterX = orbitCenterY = 0
     zoom = fitOrbit ? zoomStep ** 3 : zoomStep
     draw()
   }
@@ -3987,8 +3990,8 @@ permalink: /garage/
       const depth = y * ca - x * sa
       return [x * ca + y * sa, depth * sb + z * cb, depth * cb - z * sb]
     }
-    let centerX = 0,
-      centerY = 0
+    let centerX = orbitCenterX,
+      centerY = orbitCenterY
     let fit = Math.min(w / Math.hypot(W, D), h / Math.hypot(W, D, H))
     if (wallOnly || fitOrbit) {
       const points = visible.flatMap(vertices)
@@ -4003,8 +4006,11 @@ permalink: /garage/
       centerX = (left + right) / 2
       centerY = (bottom + top) / 2
       const boundsFit = Math.min(w / (right - left), h / (top - bottom))
-      if (fitOrbit) zoom = Math.min(zoomStep ** 3, 0.96 * boundsFit / (0.91 * fit))
-      else fit = boundsFit
+      if (fitOrbit) {
+        orbitCenterX = centerX
+        orbitCenterY = centerY
+        zoom = Math.min(zoomStep ** 3, 0.96 * boundsFit / (0.91 * fit))
+      } else fit = boundsFit
     }
     const scale = zoom * 0.91 * fit
     function project(point) {
