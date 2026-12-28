@@ -482,15 +482,16 @@ permalink: /garage/
     <p>
       Use <b>Rotate 90°</b> to turn the selected car, table or toolbox clockwise.
       To reverse a car on or under the lift, change the direction it faces under <b>Four-post lift</b>.
-      <b>Reset</b> restores the starting positions for this layout.
+      <b>Reset positions</b> restores the starting positions for this layout.
     </p>
-    <button type="button" onclick="location.reload()">Reset all settings</button>
+    <button type="button" id="resetPosition">Reset positions</button>
+    <p id="storageNote">Settings are saved in this browser. <b>Reset</b> clears all saved settings and restores the defaults.</p>
   </aside>
   <section id="viewer">
     <nav aria-label="Position controls">
       <button type="button" id="move">Move</button>
       <button type="button" id="rotate">Rotate 90°</button>
-      <button type="button" id="resetPosition" aria-label="Reset all positions">Reset</button>
+      <button type="button" id="resetAll" title="Clear all saved settings and restore defaults">Reset</button>
       <button type="button" id="zoomOut" aria-label="Zoom out">−</button>
       <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
       <a href="#results">Clearances</a>
@@ -2303,7 +2304,7 @@ permalink: /garage/
   }
 
   // Read controls, assemble the scene, then report clearances and render.
-  function draw() {
+  function draw(save = true) {
     $('autoFit').setAttribute('aria-pressed', String(autoFit))
     const parking = $('bike').value,
       manual = parking === 'manual',
@@ -2995,6 +2996,7 @@ permalink: /garage/
       const clearText = floorMode ? 'No conflicts found in this layout.' : 'No conflicts found at the selected height.'
       $('stats').innerHTML = (messages ? '' : clearText + '<br>') + [stats, ...rackStats].join('<br>')
       render(W, D, H, o, activeSpots, wide)
+      if (save) saveSettings()
     }
     const gapText = (n) => {
       if (n === 0) return 'no clearance'
@@ -4637,12 +4639,15 @@ permalink: /garage/
     for (const id of bikeControls) $(id).value = parkedBike[id]
     parkedBike = previous
     ;[bikeAnchor, parkedAnchor] = [parkedAnchor, bikeAnchor]
+    syncFloorMode(enabled)
+    selected = floorMode ? 'rearCar' : 'lift'
+    draw()
+  }
+  function syncFloorMode(enabled) {
     floorMode = enabled
     $('liftControls').hidden = floorMode
     $('floorCars').hidden = !floorMode
     $('bike').querySelector('[value="frame"]').hidden = floorMode
-    selected = floorMode ? 'rearCar' : 'lift'
-    draw()
   }
   let attached = true
   function syncRampPosition() {
@@ -4744,7 +4749,7 @@ permalink: /garage/
     $(depth).value = Number(
       (Math.max(offset, Math.min(D - length + offset, originY + start)) - originY).toFixed(3),
     )
-    draw()
+    draw(!drag)
   }
   canvas.onkeydown = (e) => {
     if (plan && e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -4791,7 +4796,7 @@ permalink: /garage/
     canvas.setPointerCapture(e.pointerId)
   }
   canvas.onlostpointercapture = () => {
-    if (!drag) return
+    if (!drag) return saveSettings()
     drag = null
     canvas.style.flex = ''
     $('viewer').classList.remove('dragging')
@@ -4808,7 +4813,7 @@ permalink: /garage/
       pitch = Math.max(0, Math.min(Math.PI / 2, pitch + e.movementY * 0.009))
       wallOnly = null
       view.value = 'Orbit'
-      draw()
+      draw(false)
     }
   }
   function zoomBy(factor) {
@@ -4818,8 +4823,115 @@ permalink: /garage/
   }
   $('zoomOut').onclick = () => zoomBy(1 / zoomStep)
   $('zoomIn').onclick = () => zoomBy(zoomStep)
-  window.onresize = draw
-  filterModels()
-  syncRampPosition()
-  draw()
+  const storageKey = `garage-planner:v1:${location.pathname}`
+  const controls = [...document.querySelectorAll('aside input, aside select')]
+    .filter((el) => el.id !== 'model' && !$('postFields').contains(el))
+  const sections = [...document.querySelectorAll('aside details')]
+  let resetting = false
+  function storageUnavailable() {
+    $('storageNote').textContent = 'Browser storage is unavailable. Changes may not survive a reload.'
+  }
+  function saveSettings() {
+    if (resetting || $('save').disabled) return
+    const values = Object.fromEntries(controls.map((el) => [el.id, el.type === 'checkbox' ? el.checked : el.value]))
+    const state = {
+      values, model: $('model').value, autoFit, selected, turns, bikeAnchor, parkedBike, parkedAnchor,
+      posts: Object.fromEntries([...postOverrides].map(([model, sizes]) => [model.name, sizes])),
+      camera: { yaw, pitch, zoom, fitOrbit, orbitCenterX, orbitCenterY },
+      doors: [...openDoors],
+      room: Object.fromEntries([...roomDoors.keys()]
+        .filter((key) => !key.startsWith('garage') || manualDoors.has(key)).map((key) => [key, roomOpen(key)])),
+      sections: sections.map((section) => section.open),
+    }
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(state))
+    } catch {
+      storageUnavailable()
+    }
+  }
+  function readSettings() {
+    try {
+      return JSON.parse(localStorage.getItem(storageKey))
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) storageUnavailable()
+      return null
+    }
+  }
+  function validValue(el, value) {
+    if (el.type === 'checkbox') return typeof value === 'boolean'
+    if (el.options) return [...el.options].some((option) => option.value === value)
+    return value !== '' && Number.isFinite(Number(value)) && +value >= +el.min && +value <= +el.max
+  }
+  function restoreSettings(state) {
+    for (const el of controls) {
+      const value = state?.values?.[el.id]
+      if (!validValue(el, value)) continue
+      if (el.type === 'checkbox') el.checked = value
+      else el.value = value
+    }
+    $('priceFitOnly').checked = $('fitOnly').checked
+    for (const model of allModels) {
+      const sizes = state?.posts?.[model.name]
+      if (sizes && fields.postFields.every(([id]) => validValue($(id), sizes[id]))) postOverrides.set(model, sizes)
+    }
+    // The drop and filter determine which lifts can be selected. Load their defaults before overrides.
+    filterModels()
+    if (validValue($('model'), state?.model)) {
+      $('model').value = state.model
+      loadPosts()
+      if (validValue($('laneCenters'), state.values?.laneCenters)) $('laneCenters').value = state.values.laneCenters
+      autoFit = state.autoFit !== false
+    }
+    // Saved start already uses the selected ramp reference point.
+    const start = $('start').value
+    syncRampPosition()
+    if (validValue($('start'), state?.values?.start)) $('start').value = start
+    if (!state?.values) return
+    syncFloorMode($('floorMode').value === 'floor')
+    for (const slot of [...floorSlots, ...liftSlots, ...wideSlots]) slot.dataset.previous = slot.selectedIndex
+    if (bikeControls.every((id) => validValue($(id), state.parkedBike?.[id]))) parkedBike = state.parkedBike
+    if (validValue($('bike'), state.bikeAnchor)) bikeAnchor = state.bikeAnchor
+    if (validValue($('bike'), state.parkedAnchor)) parkedAnchor = state.parkedAnchor
+    for (const id of Object.keys(turns)) {
+      if ([0, 1, 2, 3].includes(state.turns?.[id])) turns[id] = state.turns[id]
+    }
+    if (Object.hasOwn(moverNames, state.selected)) selected = state.selected
+    for (const [key, button] of doorButtons) {
+      if (!Array.isArray(state.doors) || !state.doors.includes(key)) continue
+      openDoors.add(key)
+      button.setAttribute('aria-pressed', 'true')
+    }
+    for (const key of roomDoors.keys()) {
+      if (typeof state.room?.[key] === 'boolean') setRoomDoor(key, state.room[key])
+    }
+    sections.forEach((section, i) => {
+      if (typeof state.sections?.[i] === 'boolean') section.open = state.sections[i]
+    })
+    wallOnly = views[view.value][2] ?? null
+    const camera = state.camera
+    if (camera && [camera.yaw, camera.pitch, camera.zoom, camera.orbitCenterX, camera.orbitCenterY].every(Number.isFinite)) {
+      ;({ yaw, pitch, zoom, fitOrbit, orbitCenterX, orbitCenterY } = camera)
+    }
+  }
+  $('resetAll').onclick = () => {
+    resetting = true
+    try {
+      localStorage.removeItem(storageKey)
+    } catch {
+      storageUnavailable()
+    }
+    location.reload()
+  }
+  window.onresize = () => draw(false)
+  restoreSettings(readSettings())
+  draw(false)
+  // Opening sections during startup can queue toggle events after a reset.
+  for (const section of sections) {
+    let wasOpen = section.open
+    section.addEventListener('toggle', () => {
+      if (section.open === wasOpen) return
+      wasOpen = section.open
+      saveSettings()
+    })
+  }
 </script>
