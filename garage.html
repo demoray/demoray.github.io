@@ -31,7 +31,7 @@ permalink: /garage/
   aside select {
     min-width: 0;
   }
-  label:has(#upper, #lower, #otherCar, #bike, #model, .wideVehicle),
+  label:has(#upper, #lower, #otherCar, #bike, #model, .wideVehicle, .wheelSet),
   #floorCars label:has(select) {
     display: block;
   }
@@ -40,6 +40,7 @@ permalink: /garage/
   #otherCar,
   #model,
   .wideVehicle,
+  .wheelSet,
   #floorCars select,
   #bike {
     display: block;
@@ -130,8 +131,7 @@ permalink: /garage/
     gap: 6px;
     flex-wrap: wrap;
   }
-  #results {
-    margin: 0 14px 14px;
+  #stats {
     font-variant-numeric: tabular-nums;
     background: #193242;
     padding: 12px;
@@ -188,29 +188,29 @@ permalink: /garage/
   thead {
     background: #193242;
   }
-  .liftComparison tbody th {
+  .comparison tbody th {
     background: #193242;
   }
   @media (max-width: 1050px) {
-    .liftComparison thead {
+    .comparison thead {
       position: absolute;
       clip-path: inset(50%);
       width: 1px;
       overflow: hidden;
     }
-    .liftComparison table,
-    .liftComparison tbody {
+    .comparison table,
+    .comparison tbody {
       display: block;
     }
-    .liftComparison tbody tr {
+    .comparison tbody tr {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
       margin-bottom: 16px;
     }
-    .liftComparison tbody th {
+    .comparison tbody th {
       grid-column: 1 / -1;
     }
-    .liftComparison td::before {
+    .comparison td::before {
       content: attr(data-label);
       display: block;
       color: #91efd6;
@@ -265,6 +265,8 @@ permalink: /garage/
   <div id="workspace">
   <aside>
     <h1>Garage lift planner</h1>
+    <p>Try a lift, or choose <b>No lift</b> to see how the three cars fit today.
+      Select <b>Move</b> for a top-down view. Measurements are in inches.</p>
     <small><a href="#notes">Measurements &amp; limits</a></small>
     <div><button type="button" id="save">Export OBJ</button></div>
     <label>
@@ -289,16 +291,18 @@ permalink: /garage/
       <button type="button" id="autoDoors">Automatic garage doors</button>
       <small
         >Highlighted doors are open. Left and right are as seen from inside.
-        In automatic mode, both garage doors open in the From doors view with solid walls.
-        The ramp preview opens the lift bay door. Manual choices stay in effect until you select
-        Automatic garage doors.</small
+        To see both garage doors open, choose <b>From doors</b> and set the walls to <b>Solid</b>.
+        The ramp preview opens the door in front of the lift. If you change either garage door
+        yourself, select <b>Automatic garage doors</b> to return it to automatic operation.</small
       >
     </details>
     <div id="liftControls">
       <details>
         <summary>Four-post lift</summary>
-        <label class="headroomFilter"><input type="checkbox" id="fitOnly" checked>Only lifts I fit under (6′2″)</label>
-        <small>From the floor at the highest lock. The cars and ceiling can limit lift height.</small>
+        <label class="headroomFilter"><input type="checkbox" id="fitOnly" checked>Only lifts with over 6′2″ of clearance</label>
+        <small>This uses the space under the lift at its highest mechanical lock.
+          It excludes lifts without published lock figures.
+          The car on top may limit how high you can raise it. Uncheck to see every lift.</small>
         <label
           >Model
           <select id="model"></select
@@ -321,8 +325,8 @@ permalink: /garage/
           </select></label
         >
         <div id="wideParking" hidden>
-          <small>Both lanes rise together. Positive car offsets move toward the back wall.
-            Lane centers are measured from the middle of one runway pair to the middle of the other.</small>
+          <small>Both cars rise together. A positive offset moves a car toward the back wall.
+            Lane spacing is the distance between the centerlines of the two cars.</small>
           <div id="wideFields"></div>
         </div>
         <div id="singleParking">
@@ -331,7 +335,7 @@ permalink: /garage/
           <select id="upper"></select
         ></label>
         <label>Upper car faces
-          <select id="upperFacing"><option>Back wall</option><option>Garage doors</option></select>
+          <select id="upperFacing"><option>Back wall</option><option selected>Garage doors</option></select>
         </label>
         <label for="upperOffset">Upper car position on runways</label>
         <input type="range" id="upperOffset" min="-100" max="100" value="0" aria-describedby="upperGaps">
@@ -361,7 +365,8 @@ permalink: /garage/
         <div id="lift"></div>
         <button type="button" id="autoFit" aria-pressed="true">Auto-fit height</button>
         <button type="button" id="highest">Full rise</button> <br><small
-          >Changing the runway height turns off auto-fit. The orange figure is 6 ft 2 in tall.</small
+          >Auto-fit raises the runways as high as the car above allows, then checks whether the car
+          below fits. Enter a height to turn off auto-fit. The orange figure is 6′2″ tall.</small
         >
         <div id="locked"></div>
       </details>
@@ -381,15 +386,15 @@ permalink: /garage/
     </div>
     <details id="floorCars" hidden open>
       <summary>Three-car parking</summary>
-      <small>Starting positions are approximate. X and Y locate each car’s center.
-        Select Move to drag or rotate any car. Gaps include mirrors but not the space needed to turn.</small>
+      <small>Each car starts near its usual parking spot. Measure to the center of the car from
+        the panel wall (X) and the garage doors (Y). Gaps include mirrors but not turning room.</small>
     </details>
     <details>
       <summary>Car doors</summary>
       <div id="doorButtons"></div>
       <small
-        >The <a data-model="rx8">RX-8</a> front doors must open before the rear doors. The
-        <a data-model="csr">Caterham</a> has no doors.</small
+        >Open a door to check how far it can swing. On the <a data-model="rx8">RX-8</a>,
+        open the front door first. The <a data-model="csr">Caterham</a> is shown without doors.</small
       >
       <details>
         <summary>Door estimates · inches &amp; degrees</summary>
@@ -424,7 +429,7 @@ permalink: /garage/
     </details>
     <details>
       <summary>Table and toolbox</summary>
-      <small>Zero returns each item to its starting position. Positive X moves it toward the steps.
+      <small>Set both offsets to zero to return an item to its starting position. Positive X moves it toward the steps.
         Positive Y moves it toward the back wall.</small>
       <div id="furniture"></div>
     </details>
@@ -432,14 +437,22 @@ permalink: /garage/
       <summary>Electrical panel access</summary>
       <div id="panels"></div>
       <small
-        >The working space check excludes parked vehicles. In the three-car layout, open the panel
-        doors to check their swing against parked vehicles.</small
+        >The teal doors cover the house and generator panels. Keep both accessible during a power outage.
+        In <b>No lift</b> mode, open the panel doors to check for parked cars in the way.</small
       >
     </details>
     <details>
       <summary>Mini-split</summary>
       <small>Centered above the rear pair of electrical panel doors. Dimensions are photo estimates in inches.</small>
       <div id="miniSplit"></div>
+    </details>
+    <details>
+      <summary>Wall tire storage</summary>
+      <label>Near garage doors<select id="frontRack" class="wheelSet"></select></label>
+      <label>Near steps<select id="rearRack" class="wheelSet"></select></label>
+      <div id="rackFields"></div>
+      <label>Cart lids<select id="cartLids"><option>Closed</option><option>Open</option></select></label>
+      <small>Use the House entry view to see both racks. <a href="#rackNotes">Sizes and limits</a></small>
     </details>
     <details>
       <summary>Garage size and door travel</summary>
@@ -467,8 +480,9 @@ permalink: /garage/
       Dragging the motorcycle switches it to manual parking.
     </p>
     <p>
-      <b>Rotate 90°</b> turns a floor car, table or toolbox clockwise. To reverse either car in the lift bay,
-      use <b>Four-post lift</b>. <b>Reset</b> restores positions and directions for the current layout.
+      Use <b>Rotate 90°</b> to turn the selected car, table or toolbox clockwise.
+      To reverse a car on or under the lift, change the direction it faces under <b>Four-post lift</b>.
+      <b>Reset</b> restores the starting positions for this layout.
     </p>
     <button type="button" onclick="location.reload()">Reset all settings</button>
   </aside>
@@ -479,7 +493,7 @@ permalink: /garage/
       <button type="button" id="resetPosition" aria-label="Reset all positions">Reset</button>
       <button type="button" id="zoomOut" aria-label="Zoom out">−</button>
       <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
-      <a href="#results">Stats</a>
+      <a href="#results">Clearances</a>
       <small id="selection" aria-live="polite"></small>
       <small id="hint"></small>
     </nav>
@@ -491,26 +505,29 @@ permalink: /garage/
     <div id="warnings" role="alert"></div>
   </section>
   </div>
-  <section id="results" aria-label="Current clearances">
-    <b>Current clearances</b> · <a href="#viewer">Back to the model</a>
-    <div id="stats"></div>
-  </section>
 </main>
 <article id="notes">
   <h1>Measurements and limits</h1>
   <nav aria-label="Reference sections">
-    <a href="#garage">Garage</a><a href="#vehicles">Vehicles</a><a href="#doors">Door swings</a
-    ><a href="#lifts">Lifts</a><a href="#prices">Prices</a>
+    <a href="#results">Current clearances</a>
+    <a href="#garage">Garage</a><a href="#rackNotes">Tire storage</a><a href="#vehicles">Vehicles</a><a href="#doors">Door swings</a
+    ><a href="#lifts">Lifts</a><a href="#prices">Prices</a><a href="#todo">Todo</a>
   </nav>
-  <p>
-    All dimensions are in inches. The tables show the original measurements and estimates.
-    They stay the same when you change settings in the viewer.
-  </p>
+  <h2 id="results">Current clearances</h2>
+  <p>“Short” means you need that much more room. The numbers update as you change the layout.</p>
+  <div id="stats"></div>
+  <a href="#viewer">Back to the model</a>
 
   <h2 id="garage">Garage dimensions</h2>
   <p>
-    X runs from the electrical panels toward the steps. Y runs from the closed garage doors toward the
-    back wall. Z is height above the floor. The OBJ file uses inches but has no unit label.
+    The dimensions below are the starting measurements and estimates, in inches.
+    Use <a href="#results">Current clearances</a> to see the effect of your changes.
+  </p>
+
+  <p>
+    Measure X from the electrical panels toward the steps, Y from the closed garage doors toward the
+    back wall, and Z up from the floor. If you import the 3D model into another program, select inches.
+    OBJ files do not specify units.
   </p>
   <table>
     <thead>
@@ -535,7 +552,7 @@ permalink: /garage/
         <th scope="row">Overhead clearance</th>
         <td>141″</td>
         <td>
-          Floor to the lowest fixed obstruction above each vehicle. The default is an estimate at one point.
+          Based on one spot. Lights and garage door hardware may hang lower elsewhere.
         </td>
       </tr>
       <tr>
@@ -568,35 +585,61 @@ permalink: /garage/
         <th scope="row">Electrical access</th>
         <td>48″ deep</td>
         <td>
-          Working space directly in front of both pairs of panel doors. This is a planning estimate,
-          not a code requirement.
+          Space reserved in front of both pairs of teal doors for access to the house and generator panels.
         </td>
       </tr>
     </tbody>
   </table>
   <p>
-    <b>Electrical panels.</b> Keep the doors and working space clear. The access check includes
-    the lift, table, toolbox and fixed fixtures. It does not include parked vehicles.
-    An electrician can confirm how much working space the panels need.
+    <b>Panel access.</b> The 48″ estimate applies to the lift, table, toolbox and fixed fixtures.
+    Only the double-wide layout checks parked cars against that entire area.
   </p>
 
+  <h2 id="rackNotes">Wall tire storage</h2>
+  <p>
+    The two <a href="https://www.tirerack.com/accessories/tire-rack-tire-storage-rack">wall racks from Tire Rack</a>
+    sit above the trash and recycling carts. The <a href="https://www.tirerack.com/images/accessories/search/tirestoragerack_instructions.pdf">instructions</a>
+    limit each rack to a 52″ opening and 400 lb evenly distributed. The planner checks space, not weight.
+  </p>
+  <p>
+    Allow about 56″ of wall space per rack. The planner assumes 26″ brackets and support bars 16″ apart.
+    The closed lids sit 48″ above the garage floor, including the curb. A 27″ lid needs about 75″
+    of total height to open. The lid gap accounts for the tires hanging below the bars.
+  </p>
+  <p>
+    Each set has four mounted wheels. Estimated widths include room for the wheel lips:
+    MX-5 RF 205/45R17 (8.5″ each), RX-8 225/45R18 (9.25″ each), or
+    <a href="https://www.tirerack.com/tires/tires.jsp?tireMake=Michelin&amp;tireModel=Pilot+Sport+4S+ZP&amp;frontTire=73YR0PS4SXLZPV2&amp;rearTire=425YR1PS4SXLZP">C8 Z06</a>
+    275/30R20 fronts (11.25″ each) and 345/25R21 rears (14.25″ each).
+    The Z06 estimate leaves only 1″ total spare.
+  </p>
   <h2 id="vehicles">Vehicle dimensions</h2>
   <p>
-    <b>Width.</b> The table excludes mirrors. Floor checks use the mirror width along the full length of the
-    car. Post and drive-through checks include mirrors, but a tire opening alone cannot confirm mirror
-    clearance. For a close fit, check the actual distance between mirror tips.
+    <b>Width.</b> The table lists body width without mirrors. To leave room on both sides, the planner
+    treats the whole car as wide as its mirrors. An opening measured at tire height can be
+    different from the opening at mirror height.
   </p>
   <p>
-    <b>Height.</b> Ceiling checks use the full vehicle height. Garage door checks use the estimated shape
-    of the vehicle directly under the door. Pickup bed height includes the cover or cargo, measured from
-    the ground. Bed heights and cab positions are estimates. Check racks and other accessories separately.
+    <b>Height.</b> The highest point of the car matters for the ceiling. For the garage door, only
+    the part of the car under its path matters. For example, backing in may put the door over the
+    Caterham’s nose instead of its roll bar. For pickups, measure from the ground to the top of
+    the bed cover or cargo. Bed heights and cab positions are estimates. Check roof racks separately.
   </p>
+  <p>
+    <b>Door estimates.</b> Nose to hinge is the distance from the front bumper to the front door
+    hinge. Each door entry gives the length from hinge to latch and the opening angle.
+  </p>
+  <section class="comparison" aria-labelledby="vehicles">
   <table id="vehicleSpecs">
     <thead>
       <tr>
         <th scope="col">Vehicle and source</th>
         <th scope="col">Length × width × height</th>
-        <th scope="col">Vehicle details</th>
+        <th scope="col">Wheelbase</th>
+        <th scope="col">Nose to hinge</th>
+        <th scope="col">Front door</th>
+        <th scope="col">Rear door</th>
+        <th scope="col">Notes</th>
       </tr>
     </thead>
     <tbody>
@@ -605,21 +648,38 @@ permalink: /garage/
           <a href="https://www.ultimatecarpage.com/spec/2140/Caterham-CSR-260.html">Caterham CSR 260</a>
         </th>
         <td>129.9″ × 66.3″ × 44.9″</td>
-        <td>91.1″ wheelbase. Measure the roll bar and mirrors to confirm clearance.</td>
+        <td>91.1″</td>
+        <td>Not modeled</td>
+        <td>Not modeled</td>
+        <td>None</td>
+        <td>Roll bar height and mirror width are estimates.</td>
       </tr>
       <tr id="mx5">
         <th scope="row">
           <a href="https://www.edmunds.com/mazda/mx-5-miata-rf/2021/features-specs/">Mazda MX-5 RF</a>
         </th>
         <td>154.1″ × 68.3″ × 49″</td>
-        <td>Retractable fastback with a 90.9″ wheelbase.</td>
+        <td>90.9″</td>
+        <td>56″</td>
+        <td>
+          <a href="https://www.mazdausa.com/vehicles/mx-5-miata-rf">49″</a> at
+          <a href="https://www.ridc.org.uk/features-reviews/out-and-about/choosing-car/car/mx-5-rf-2dr-coupe-2017">70°</a>
+        </td>
+        <td>None</td>
+        <td>Retractable fastback.</td>
       </tr>
       <tr id="rx8">
         <th scope="row">
           <a href="https://www.edmunds.com/mazda/rx-8/2004/features-specs/">Mazda RX-8</a>
         </th>
         <td>174.3″ × 69.7″ × 52.8″</td>
-        <td>106.4″ wheelbase and rear-hinged back doors.</td>
+        <td>106.4″</td>
+        <td>56″</td>
+        <td><a href="https://www.the-blueprints.com/vectordrawings/show/17886/mazda_rx-8/">46″</a> at 67°</td>
+        <td>23″ at 80°, rear hinge</td>
+        <td>The front door must open first. The planner treats the
+          <a href="https://www.mazda.com/content/dam/mazda/corporate/mazda-com/en/pdf/innovation/monozukuri/technology/tech-review/2003/2003_no011.pdf">tilted rear hinges</a>
+          as vertical.</td>
       </tr>
       <tr id="tacoma">
         <th scope="row">
@@ -628,19 +688,33 @@ permalink: /garage/
           >
         </th>
         <td>208.1″ × 74.6″ × 70.1″</td>
-        <td>Double Cab 4WD with a 60.3″ short bed and a 127.4″ wheelbase.</td>
+        <td>127.4″</td>
+        <td>59″</td>
+        <td>42″ at 70°</td>
+        <td>34″ at 70°, front hinge</td>
+        <td>Double Cab 4WD with a 60.3″ short bed.</td>
       </tr>
       <tr id="daytona">
         <th scope="row">
           <a href="https://www.mbike.com/triumph/daytona-675/2012">Triumph Daytona 675</a>
         </th>
         <td>79.5″ × 28″ × 43.5″</td>
-        <td>54.9″ wheelbase. Parking checks use an 84″ × 34″ area. Allow for lean, mirrors and the stand.</td>
+        <td>54.9″</td>
+        <td>N/A</td>
+        <td>None</td>
+        <td>None</td>
+        <td>Parking checks use an 84″ × 34″ area. Allow for lean, mirrors and the stand.</td>
       </tr>
     </tbody>
   </table>
 
-  <h2 id="doors">Door swing estimates</h2>
+  </section>
+  <p>
+    The planner checks one car door at a time and estimates the angle where it first hits something.
+    It includes mirrors, but you still need room to get in and out.
+  </p>
+
+  <h2 id="doors">Garage and room doors</h2>
   <p>
     <b>Garage doors.</b> Lift clearance includes the full path of each overhead door, even when the door
     appears closed.
@@ -649,66 +723,13 @@ permalink: /garage/
     <b>House entry, electrical panels and closets.</b> The clearance checks assume each door opens 90°
     on hinges at the outer edge of the opening.
   </p>
-  <p>
-    <b>Car doors.</b> The table shows the distance from the front bumper to the front hinge, then each
-    door’s length from hinge to latch and its opening angle. The values are estimates, not factory specifications.
-  </p>
-  <table>
-    <thead>
-      <tr>
-        <th scope="col">Vehicle</th>
-        <th scope="col">Nose to hinge</th>
-        <th scope="col">Front door</th>
-        <th scope="col">Rear door</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr>
-        <th scope="row"><a data-model="mx5">MX-5 RF</a></th>
-        <td>56″</td>
-        <td>
-          <a href="https://www.mazdausa.com/vehicles/mx-5-miata-rf">49″</a> at
-          <a
-            href="https://www.ridc.org.uk/features-reviews/out-and-about/choosing-car/car/mx-5-rf-2dr-coupe-2017"
-            >70°</a
-          >
-        </td>
-        <td>None</td>
-      </tr>
-      <tr>
-        <th scope="row"><a data-model="rx8">RX-8</a></th>
-        <td>56″</td>
-        <td><a href="https://www.the-blueprints.com/vectordrawings/show/17886/mazda_rx-8/">46″</a> at 67°</td>
-        <td>23″ at 80°, rear hinge</td>
-      </tr>
-      <tr>
-        <th scope="row"><a data-model="tacoma">Tacoma</a></th>
-        <td>59″</td>
-        <td>42″ at 70°</td>
-        <td>34″ at 70°, front hinge</td>
-      </tr>
-    </tbody>
-  </table>
-  <p>
-    The <a data-model="rx8">RX-8</a> rear door opens only when the front door is open. The simulation treats its
-    <a
-      href="https://www.mazda.com/content/dam/mazda/corporate/mazda-com/en/pdf/innovation/monozukuri/technology/tech-review/2003/2003_no011.pdf"
-      >tilted rear hinges</a
-    >
-    as vertical.
-  </p>
-  <p>
-    Swing checks include the mirrors but not the space a person needs to get in or out.
-    They check one moving door at a time.
-  </p>
 
   <h2 id="lifts">Lift dimensions and clearances</h2>
   <p>
-    <b>Double-wide lifts.</b> Both cars share one moving deck. The four approach paths show where
-    ramps would go, not how many are included. Straight-in gaps assume each car follows its lane
-    center through its own door. They do not simulate turning or tire placement.
-    Verify wheelbase, individual and combined loads, balance, locks and installation clearances with
-    the supplier. A clear drawing does not establish a safe load.
+    <b>Double-wide lifts.</b> Both cars go up and down together. The four ramp outlines show where
+    the ramps go, not how many come with the lift. The planner checks whether you can line up with
+    each pair of runways and drive straight through the corresponding garage door. It does not
+    check turns, tire placement or weight distribution.
   </p>
   <p>
     The <a href="https://assets.bendpak.com/BendPak-HD-9SW-Series-Four-Post-Lift-Installation-Operation-Manual.pdf">BendPak manual</a>
@@ -720,24 +741,25 @@ permalink: /garage/
     81″ top-lock clearance, versus 82″ in sales copy. The model uses 81″ and estimates ramp projection
     from the 48″ ramp length. For Halo, the model uses the
     <a href="https://cdn.shopify.com/s/files/1/0838/8922/6010/files/Screenshot_2024-09-03_at_11.33.18_AM.png?v=1725381237">runway drawing</a>
-    and the taller listed post height. It treats 76.36″ as under-beam clearance. Confirm revisions before purchase.
+    and the taller listed post height. It treats 76.36″ as the clearance under the crossbeam.
   </p>
   <p>
-    <b>Auto-fit height</b> leaves a roof gap (1″ by default) below the ceiling and overhead doors.
-    Below full rise, it also allows room to raise the deck to release the locks.
-    The calculated height may not match a lock position or leave enough room for the lower car.
+    <b>Auto-fit height</b> aims to leave 1″ above the car by default, even when the garage door
+    passes overhead. Below full rise, it also allows room to raise the lift to release the locks.
+    Check the warnings: the car underneath may still be too tall, and the lift may not have a
+    mechanical lock at the calculated height.
   </p>
   <p>
-    <b>Runway length.</b> Both bumpers must fit between the runway ends. Ramps do not count.
-    A car that is too long stays centered with a warning. This check excludes wheel stops, axle loads
-    and safety margins.
+    <b>Runway length.</b> The planner flags any bumper that extends past the end of a runway.
+    Ramps do not count toward runway length.
   </p>
   <p>
-    <b>Lift movement.</b> The outline in plan view is for moving the lift. Clearance checks use the
-    posts, base plates, attached ramps and the full vertical paths of the runways and crossbeams.
-    The step gap is the shortest horizontal distance to any of the four steps. Adjustable runways
-    use the narrowest listed spacing. The car under the lift is checked at the selected height,
-    not through the full descent. Move it out before lowering the lift.
+    <b>Lift movement.</b> In Plan view, drag the outline to move the lift. The planner checks the
+    posts, base plates and attached ramps, plus the space the runways and crossbeams pass through
+    as they rise and fall. For adjustable runways, it uses the narrowest listed spacing.
+    The gap to the stairs is the shortest horizontal distance to any step.
+    <b>Move the lower car out before lowering the lift.</b> The planner checks that car at the
+    selected height, not during the descent.
   </p>
   <p>
     <b>Posts and base plates.</b> The post gap is the distance between the inside faces of the posts.
@@ -745,9 +767,9 @@ permalink: /garage/
     Plate locations, crossbeam depth and dimensions missing from the manufacturer’s drawings are estimates.
   </p>
   <p>
-    <b>Before installation.</b> A lift can fit the space but still need a thicker concrete slab or
-    different anchors. The planner does not check the floor strength or the load rating for your
-    vehicle’s wheelbase. It also leaves out pumps, controls, casters, fasteners and overhead hardware.
+    <b>What’s not included.</b> The planner doesn’t check slab strength, anchors or load limits
+    for different wheelbases. It doesn’t show the pump, controls, casters, fasteners, garage door
+    openers or emergency release cords.
     See the
     <a href="https://www.bendpak.com/support/downloads/manuals">BendPak manuals</a> and
     <a href="https://halocarlifts.com/pages/installation-manuals">Halo manuals</a> for installation details.
@@ -756,7 +778,6 @@ permalink: /garage/
     <b>Removable ramps.</b> The parked view shows the gap from the closed door to the lift frame.
     The preview shows where the ramps extend through the open door. Both check the ramp paths and
     vehicle overhang. Neither accounts for driving, ramp removal, the threshold or driveway slope.
-    The manufacturer can confirm whether the ramps detach and how much room they need.
   </p>
   <table>
     <thead>
@@ -804,7 +825,7 @@ permalink: /garage/
         <th scope="row"><a href="https://bilthardusa.com/">BILT HARD</a></th>
         <td>70.87″ maximum lifting height for both 8,500 lb models, including the WEIZE series.</td>
         <td>
-          Clearance at the highest lock is unknown. Dimensions combine the current lift footprint with
+          Top-lock clearance is an estimate. Dimensions combine the current lift footprint with
           <a
             href="https://bilthardusa.com/blogs/blogs/safe-efficient-parking-a-deep-dive-into-the-4-post-car-storage-lift"
             >earlier runway dimensions</a
@@ -819,31 +840,47 @@ permalink: /garage/
           <a href="https://cdn.shopify.com/s/files/1/0939/2511/4137/files/4PC-6_Manual_003.pdf">manual</a>.
         </td>
         <td>
-          The published maximum clearance under the runways limits the estimate. Actual clearance at
-          the highest lock is unknown.
+          The estimate allows for lock release below the published maximum clearance.
         </td>
       </tr>
     </tbody>
   </table>
   <p>
+    <b>Why some lifts match.</b> The <a href="https://qualitylifts.com/wp-content/uploads/2026/03/Q4P09-IOM-Q-2025-06-27.pdf">Quality Lifts manual</a>
+    names Challenger for support and replacement parts. Its Q4P09X and Q4P09W match the
+    <a href="https://challengerlifts.com/wp-content/uploads/2026/06/Q4P09-IOM-A-2026-06-11.pdf">Challenger CL4P9X and CL4P9W</a>,
+    respectively, for garage layout. Both brands list 80″ under the runways at the top lock.
+    The planner allows for lower crossbeams. With the default 8″ drop, that leaves 77½″ under the lift.
+  </p>
+  <p>
+    Both BILT HARD models list the same footprint and rise. Direct Lift and Forward also list
+    the same frame dimensions, but their motor clearances differ. Forward lists two tread widths;
+    the planner uses the narrower one. Matching dimensions do not guarantee interchangeable parts.
+  </p>
+  <p>
+    <b>Katool KT-4H950.</b> <a href="https://www.katoolmart.com/home/product/detail/id/144">Katool Mart</a>
+    lists 84½″ to the runway surface and about 79″ underneath. The
+    <a href="https://autool.us/products/katool-kt-4h950-9500lb-4-post-parking-lift">sale listing</a>
+    calls 79″ the lifting height. The planner uses the taller version and
+    <a href="https://katoolpro.com/products/katool-kt-4h950-9500lbs-four-post-lift">Katool Pro’s dimensions</a>
+    for the ramps and runways. The tread width and center spacing are estimates.
+  </p>
+  <p>
     For the Olympic 4PML-9, the
     <a href="https://cdn.shopify.com/s/files/1/0939/2511/4137/files/4PML-9-Manual.pdf">installation manual</a>
     lists a 201.65″ overall length and 71.57″ maximum rise. The sales page lists 198.48″ and 70″. The model
-    uses the manual dimensions and the narrower 81.85″ sales-page drive-through width. Confirm the revision
-    before relying on the clearances.
+    uses the manual dimensions and the narrower 81.85″ drive-through width from the sales page.
   </p>
   <p>
     Halo Narrow and Pro models use an estimated 36″ ramp extension. Halo charts disagree on Pro runway length
-    (170″ or 172.36″) and Pro XL length (190″ or 194.96″). The model uses the longer values. Confirm the
-    revision before ordering.
+    (170″ or 172.36″) and Pro XL length (190″ or 194.96″). The planner uses the longer values.
   </p>
   <p>
-    <b>Top lock vs. current height.</b> Full rise is the hydraulic limit, not a storage position.
-    The top lock is the highest mechanical stop. The comparison does not change the selected height.
-    For Wildfire, the estimated runway surface height adds the modeled runway thickness to the
-    published clearance below the runways. Crossbeams can hang lower. A matching height does not
-    confirm that the locks are engaged. Before storage, verify the lock position and release travel
-    for your lift and lower it onto all mechanical locks as directed by the manufacturer.
+    <b>Full rise or top lock?</b> Full rise is the highest the hydraulics can raise the lift.
+    The top lock is the highest mechanical stop. Use the top lock figures to compare storage
+    heights without moving the lift in the viewer. For Wildfire lifts, the planner adds the
+    runway thickness to the published space underneath. A crossbeam may hang lower.
+    The planner compares heights. It can’t tell whether the locks are engaged.
   </p>
   <p>
     <b>Headroom.</b> The main readings use the selected height and a person
@@ -851,16 +888,29 @@ permalink: /garage/
     compares head height with the underside of the runway, even when the runway is beside the steps.
     The distance from the runway surface to the lowest part below it (8″) and the
     extra rise to release the locks (3″) are estimates. At full rise, no extra height is added.
-    A positive gap does not guarantee a safe working distance.
   </p>
 
   <h2 id="prices">Lift prices and specifications · USD</h2>
-  <label class="headroomFilter"><input type="checkbox" id="priceFitOnly" checked>Only lifts I fit under (6′2″)</label>
-  <small>Shows lifts with more than 74″ of estimated floor clearance at the highest lock.
-    Excludes unknown clearances. Also filters the model selector.</small>
+  <label class="headroomFilter"><input type="checkbox" id="priceFitOnly" checked>Only lifts with over 6′2″ of clearance</label>
+  <small>This filters both the table and the lift selector. It hides lifts with 74″ or less
+    under the highest lock and lifts without published lock figures. Uncheck it to see the rough estimates.</small>
+  <p>
+    <b>Rough estimates.</b> The photos show the posts and crossbeams, but not whether the lift
+    rests on the highest lock. Some show the runways near the floor. For these models, I start
+    with full rise and subtract the extra rise to unlock (default 3″) and the distance down to
+    the lowest part (default 8″). I also allow for any lower published clearance.
+    These estimates are for comparison, not a guarantee of headroom.
+  </p>
   <p>
     Prices are for equipment only, as of <time datetime="2026-12-27">December 27, 2026</time>.
-    Shipping, tax, installation and accessories may cost extra. Model names link to current prices.
+    Shipping, tax, installation and accessories may cost extra. Model names link to manufacturer
+    specifications. Some prices come from dealers. Both Quality Lifts models were out of stock.
+  </p>
+  <p>
+    Capacity is the rating for the entire lift, not each parking space. A short wheelbase or uneven
+    load can reduce that limit. Certification refers to the complete lift unless marked “motor only.”
+    An ETL mark on a motor does not mean the Automotive Lift Institute (ALI) certified the lift.
+    “Unverified” means I could not confirm certification for that model.
   </p>
   <p>
     <b><a href="https://wildfirelifts.com/">Wildfire offer</a> through
@@ -869,19 +919,22 @@ permalink: /garage/
     The table shows lift-only prices. With the $6,695 XLT, the estimated combo price is
     $7,790 with the <a href="https://wildfirelifts.com/products/wildfire-4500-lb-jack-air-over-hydraulic-bridge-jack">4,500 lb jack</a>
     or $8,190 with the <a href="https://wildfirelifts.com/products/wildfire-6000lb-bridge-jack-air-over-hydraulic-jack-for-lifts">6,000 lb jack</a>.
-    Call <a href="tel:+17634459143">763&#8209;445&#8209;9143</a> to confirm compatibility and delivered pricing.
   </p>
   <p>
-    Headroom uses the lowest top-lock adjustment and the current hardware drop.
-    Full rise is not a storage position. Openings are for drive-through unless marked “tires.”
-    Dimensions use the planner defaults, not edited post sizes. <a href="#lifts">Sources and limits</a>
+    Headroom is the space above a 6′2″ person, first on the floor and then on the first step.
+    For adjustable locks, the table uses the lowest setting of the top lock. Changing the distance
+    from the runway surface to the lowest part of the lift updates the clearance estimates.
+    Editing post sizes does not change the table. Openings are for the whole vehicle unless marked
+    “tires.” <a href="#lifts">Sources and limits</a>
   </p>
-  <section class="liftComparison" aria-labelledby="prices">
+  <section class="comparison" aria-labelledby="prices">
   <table>
     <thead>
       <tr>
         <th scope="col">Model and source</th>
         <th scope="col">Price</th>
+        <th scope="col">Rated capacity</th>
+        <th scope="col">Certification</th>
         <th scope="col">Frame W × L × H<br>Length with ramps</th>
         <th scope="col">Between posts<br>Opening</th>
         <th scope="col">Runway L × W<br>Center spacing</th>
@@ -893,6 +946,68 @@ permalink: /garage/
     <tbody id="priceRows"></tbody>
   </table>
   </section>
+  <h2 id="todo">Todo</h2>
+  <h3>Measure in the garage</h3>
+  <ul>
+    <li><b>Overhead space:</b> Check the 141″ ceiling estimate above both ends of each runway.
+      Record the lowest light, track or brace and its distance from the front wall.</li>
+    <li><b>Garage doors:</b> Measure each clear opening and its center from the panel wall.
+      Check the lowest point during travel and how far the open door reaches into the garage
+      (currently 124″ high and 110″ in). Measure both side-mounted openers and locate their release cords.</li>
+    <li><b>Access:</b> Mark the proposed posts and base plates on the floor. Open the house,
+      panel and closet doors. Check that both panels are reachable without operating the lift or
+      powered garage doors. Allow room to roll out the shelving and check headroom on the first step.</li>
+    <li><b>Wall fixtures:</b> Measure the mini-split’s height above the floor and how far it sticks out.
+      Check the TV dimensions and the height of the closet doors.</li>
+    <li><b>Tire storage:</b> Measure the wall between the garage door and the steps, locate the studs,
+      and measure the highest point of each lid as it opens. Check the gap between the front rack
+      and the opener, including room to reach the release cord.</li>
+  </ul>
+  <h3>Measure the cars and wheels</h3>
+  <ul>
+    <li><b>Caterham:</b> Measure the roll bar height and its distance from the nose. Record front
+      and rear tire spacing, tire widths, ground clearance and front overhang to check the runways and ramps.</li>
+    <li><b>All three cars:</b> Measure mirror width with mirrors out and folded. For both Mazdas,
+      record roof height and how far the doors need to open to get in and out.</li>
+    <li><b>Spare wheels:</b> Measure each mounted set side by side, including protruding hubs.
+      Record the largest diameter and total weight. The C8 Z06 estimate uses 51″ of a 52″ opening.</li>
+  </ul>
+  <h3>Questions for lift vendors and installers</h3>
+  <ul>
+    <li><b>Is the exact model certified?</b> Check the model number in the
+      <a href="https://www.autolift.org/ali-directory-of-certified-lifts/">ALI directory</a>.
+      Ask for the rating label and the load limits for each axle.</li>
+    <li><b>Which dimensions need confirmation?</b> Get top-lock clearances from Atlas, Tuxedo,
+      Direct Lift, Forward and Katool. Check the Katool post height, runway spacing and full rise,
+      the Atlas frame lengths, AMGO runway length, Forward tread width,
+      and the drive-through openings on the Challenger and Quality lifts.</li>
+    <li><b>Which revision would ship?</b> Get the matching dimensioned drawing and lock chart.
+      Ask for post and base plate locations, pump and control clearance, and the opening at mirror height.</li>
+    <li><b>How much room is there at each lock?</b> Get the runway height, clearance under the
+      lowest crossbeam and extra rise needed to unlock. The planner assumes an 8″ drop and 3″ of extra rise.</li>
+    <li id="lockQuestions"><b>When the lift rests on its highest mechanical locks, how far is it
+      from the floor to the lowest part of the raised platform or crossbeams?</b></li>
+    <li><b>Will the Seven fit?</b> Confirm the load limit for a 91.1″ wheelbase, usable runway spacing,
+      ramp angle and whether the ramps come off. For double-wide lifts, get lane spacing and load limits
+      per side and in total.</li>
+    <li><b>What does installation require?</b> Compare slab thickness, concrete strength, slope,
+      anchor locations and electrical supply with the requirements for the selected lift.
+      Get an itemized quote for delivery, unloading, installation and accessories.</li>
+  </ul>
+  <h3>Figures to resolve before ordering</h3>
+  <ul>
+    <li><b>Wildfire:</b> Call <a href="tel:+17634459143">763&#8209;445&#8209;9143</a> about XLT bridge jack
+      compatibility and package pricing. Resolve the double-wide’s 81″ vs. 82″ top-lock clearance
+      and the Exotic Tall’s 78″ rise vs. 81″ clearance.</li>
+    <li><b>BendPak:</b> Reconcile the HD-9SW series lengths in the manual and sales pages.
+      Get the actual distance between the two cars’ centerlines for each double-wide model.</li>
+    <li><b>Halo:</b> Confirm Pro and Pro XL runway lengths, ramp projection, and the double-wide’s
+      post height and clearance under the crossbeam.</li>
+    <li><b>BILT HARD and Olympic:</b> Get the missing top-lock clearances. Confirm current BILT HARD
+      runway dimensions and which 4PML-9 length and rise apply.</li>
+    <li><b>Tire Rack:</b> Confirm the outside width at a 52″ opening, bracket depth, mounting hole
+      spacing and bar positions for the Mazda and Z06 tire diameters.</li>
+  </ul>
   <a href="#viewer">Back to the model</a>
 </article>
 <script>
@@ -1246,6 +1361,7 @@ permalink: /garage/
     }[name]
     models.push({
       name: 'BendPak ' + name,
+      capacity, certification: 'ALI',
       url,
       width,
       frame,
@@ -1284,6 +1400,7 @@ permalink: /garage/
       exotic = name.startsWith('Exotic')
     models.push({
       name: 'Wildfire ' + name,
+      capacity: 9000, certification: 'ETL (motor only)',
       tireOpening: true,
       url: 'https://wildfirelifts.com/products/wildfire-' + path,
       width: standard ? 114 : 121,
@@ -1326,6 +1443,7 @@ permalink: /garage/
     const post = name.startsWith('Pro') ? 5 : 4.75
     models.push({
       name: 'Halo ' + name,
+      capacity: name.startsWith('Pro') ? 10000 : 9000,
       url: 'https://halocarlifts.com/products/' + path,
       width,
       frame,
@@ -1400,6 +1518,7 @@ permalink: /garage/
     81.5,
   )
   const bilt = {
+    capacity: 8500,
     width: 106.22,
     posts: {
       postWidth: 4.75,
@@ -1452,6 +1571,7 @@ permalink: /garage/
   ) {
     models.push({
       name: 'Olympic ' + name,
+      capacity: name === '4PC-6' ? 6000 : 9000,
       url: 'https://olympic-equipment.com/products/olympic-' + path,
       width,
       posts: {
@@ -1529,6 +1649,69 @@ permalink: /garage/
     78.74,
     'High-rise · 9,000 lb',
   )
+  const estimatedPosts = {
+    postWidth: 5, postDepth: 5, plateWidth: 12, plateDepth: 12,
+    source: 'Post and base plate dimensions are estimates.',
+  }
+  for (const long of [false, true]) {
+    models.push({
+      name: 'Atlas Garage PRO8000EXT' + (long ? '-L' : ''),
+      url: `https://www.atlasautoequipment.com/products/atexh-pro8000ext${long ? '-l' : ''}-fpd/`,
+      capacity: 8000, width: long ? 108 : 104.5, inside: long ? 98 : 94.5,
+      drive: long ? 84 : 80.5, tireOpening: true, height: 98.5,
+      frame: long ? 193.5 : 174.5, estimatedFrame: true, total: long ? 222 : 206.75,
+      length: long ? 185 : 165.75, track: 18.75, spacing: long ? 60 : 58.25,
+      min: 4.5, max: long ? 84 : 84.25, underMax: long ? 78.5 : 79, posts: estimatedPosts,
+      note: `Frame length and runway centers are estimates. Width with motor: ${long ? 116.5 : 115}″. Top lock unverified.`,
+    })
+  }
+  models.push({
+    name: 'Katool KT-4H950',
+    url: 'https://autool.us/products/katool-kt-4h950-9500lb-4-post-parking-lift',
+    capacity: 9500, width: 113, inside: 99, drive: 86.6, height: 97, frame: 189, total: 214.96,
+    length: 173, track: 21.4, spacing: 58.4, min: 5.5, max: 84.5, underMax: 79,
+    posts: estimatedPosts,
+    note: 'Listings disagree on height. The 97″ posts, 84½″ rise, runway thickness and adjustable tread layout are estimates. Top lock unverified.',
+  }, {
+    name: 'Tuxedo FP9K-DX-XLT', url: 'https://tuxedoautoequip.com/product/fp9k-dx-xlt',
+    capacity: 9000, width: 123, inside: 111.5, drive: 99, height: 97, frame: 197, total: 239,
+    length: 188.5, track: 20, spacing: 59.5, min: 4.8, max: 85, underMax: 81,
+    posts: { ...estimatedPosts, source: 'Tuxedo lists 12″ square plates. Post dimensions are estimates.' },
+    note: '134.5″ wide with motor. The listed 81″ clearance is a maximum, not a confirmed lock height.',
+  }, {
+    name: 'AMGO 409-HP', url: 'https://amgohyd.com/product/409-hp/',
+    capacity: 9000, width: 109.3125, inside: 99.625, drive: 88.4375, height: 96.625,
+    frame: 197.75, estimatedFrame: true, total: 238.125, length: 188, estimatedLength: true,
+    track: 20, spacing: 62.375, min: 6.125, thickness: 5.5, max: 88.0625,
+    lockChart: { low: 85.3125, high: 85.3125, clearance: 79.8125 },
+    posts: { ...estimatedPosts, postWidth: 4.75 },
+    note: 'The frame estimate uses the outside edges of the crossbeams. Runway length is an estimate.',
+  })
+  for (const quality of [false, true]) {
+    for (const wide of [false, true]) {
+      models.push({
+        name: (quality ? 'Quality Lifts Q4P09' : 'Challenger CL4P9') + (wide ? 'W' : 'X'),
+        url: quality ? 'https://qualitylifts.com/enthusiast-lift/' : 'https://challengerlifts.com/car_lift/homestoragelift/',
+        capacity: 9000, certification: 'ALI/ETL', width: wide ? 127.25 : 112.25,
+        inside: wide ? 110 : 95, drive: null, height: 96.5, frame: 203.5, total: 233.5,
+        length: 188, track: 20, spacing: 58, min: 7, thickness: 5.5, max: 87.875,
+        lockChart: { low: 85.5, high: 85.5, clearance: 80 },
+        posts: { ...estimatedPosts, postDepth: 6.75 },
+        note: 'The runways rise 2⅜″ above the top lock for release. The opening at mirror height is unknown.',
+      })
+    }
+  }
+  for (const forward of [false, true]) {
+    models.push({
+      name: forward ? 'Forward EFP9' : 'Direct Lift Pro Park 9 Plus',
+      url: `https://rotarysolutions.com/product/${forward ? 'efp9' : 'pro-park-9-plus'}/`,
+      capacity: 9000, certification: 'ALI/ETL Gold', width: 121.5, inside: 109.5, drive: 97,
+      height: 97, frame: 193.125, total: 225.5, length: 184.5, track: 20, spacing: 59,
+      min: 4.75, max: 84, underMax: 79.25, posts: estimatedPosts,
+      note: `Width with motor: ${forward ? 131 : 132.5}″. Top lock unverified.` +
+        (forward ? ' Forward lists both 20″ and 21.75″ treads. This layout uses 20″.' : ''),
+    })
+  }
   for (const [code, sku, extended, tall] of [
     ['HD-9SW', 5175023, false, false], ['HD-9SWX', 5175024, false, true],
     ['HD-9SW-E', 5175578, true, false], ['HD-9SWX-E', 5175815, true, true],
@@ -1541,12 +1724,13 @@ permalink: /garage/
       max: tall ? 89 : 77, min: 7, length: tall ? 188 : 164, track: 19, spacing: 56.25,
       laneCenters: extended ? 142 : 96, estimatedCenters: true, capacity: 9000, combinedRating: true,
       posts: { postWidth: 5, postDepth: 6, plateWidth: 10, plateDepth: 12,
-        source: 'Post and base dimensions are estimates. Verify the adjustable inner runways and lane centers.' },
+        source: 'Post size, base plate size and lane spacing are estimates.' },
       note: '81″ opening per lane. Top lock unverified. Short wheelbases reduce rated capacity.',
     })
   }
   models.push({
     name: 'Wildfire WF10000DW',
+    certification: 'ETL (motor only)',
     url: 'https://wildfirelifts.com/products/wildfire-10000-double-wide-heavy-duty-car-lift',
     width: 213, inside: 196, drive: 196, upperDrive: 192, frame: 203.5, total: 251.5,
     estimatedRamp: true, height: 100, length: 190, track: 19, spacing: 57, laneCenters: 94,
@@ -1562,9 +1746,20 @@ permalink: /garage/
     min: 3.94, lock: 76.36, halo: true, capacity: 10000,
     posts: { postWidth: 4.72, postDepth: 4.72, plateWidth: 11.81, plateDepth: 11.81,
       source: 'Halo drawing: 11.81″ plates. Post size and inside gap are estimates.' },
-    note: 'The drawing and sales table differ. Verify top-lock clearance and post height.',
+    note: 'The drawing and sales page disagree on post height and clearance at the top lock.',
   })
   const prices = {
+    'Katool KT-4H950': [2999, 4299],
+    'Atlas Garage PRO8000EXT': [4199],
+    'Atlas Garage PRO8000EXT-L': [4799],
+    'Tuxedo FP9K-DX-XLT': [4750],
+    'AMGO 409-HP': [4645],
+    'Challenger CL4P9X': [5985],
+    'Challenger CL4P9W': [6120.84],
+    'Quality Lifts Q4P09X': [6692.61],
+    'Quality Lifts Q4P09W': [6844.54],
+    'Direct Lift Pro Park 9 Plus': [5351],
+    'Forward EFP9': [6168],
     'BendPak HD-9SW': [10580, 11495],
     'BendPak HD-9SWX': [11590, 12595],
     'BendPak HD-9SW-E': [13395],
@@ -1684,6 +1879,10 @@ permalink: /garage/
       ['drop', 'Runway top to lowest part', 8],
       ['rise', 'Extra rise to unlock', 3],
     ],
+    rackFields: [
+      ['rackBar', 'Bar center above floor', 88, 30, 200],
+      ['rackOpening', 'Inside width per rack', 52, 1, 52],
+    ],
     room: [
       ['span', 'Panel face to first step', 237, 1],
       ['D', 'Inside depth', 339, 1],
@@ -1719,16 +1918,17 @@ permalink: /garage/
       `<tr id="${car.id}">
       <th scope="row"><a href="${car.source}">${car.name}</a></th>
       <td>${car.length}″ × ${car.width}″ × ${car.height}″</td>
-      <td>${car.wheelbase}″ wheelbase. ${car.note}${car.bedLength ? ` Bed length: ${car.bedLength}″.` : ''}</td></tr>`,
-    )
-    document.querySelector('#doors ~ table tbody').insertAdjacentHTML(
-      'beforeend',
-      `<tr>
-      <th scope="row"><a data-model="${car.id}">${car.name}</a></th>
+      <td>${car.wheelbase}″</td>
       <td>${car.nose}″</td><td>${car.doorLength}″ at 65°</td>
-      <td>${car.rearLength ? `${car.rearLength}″ at 65°` : 'None'}</td></tr>`,
+      <td>${car.rearLength ? `${car.rearLength}″ at 65°` : 'None'}</td>
+      <td>${car.note}${car.bedLength ? ` Bed length: ${car.bedLength}″.` : ''}</td></tr>`,
     )
   }
+  function labelCells(body) {
+    const labels = [...body.closest('table').tHead.rows[0].cells].map((th) => th.innerText.replaceAll('\n', ' / '))
+    for (const cell of body.querySelectorAll('td')) cell.dataset.label = labels[cell.cellIndex]
+  }
+  labelCells($('vehicleSpecs').tBodies[0])
   for (const link of document.querySelectorAll('a[data-model]')) link.href = modelUrl(link.dataset.model)
   for (const link of document.querySelectorAll('a[data-model],#vehicleSpecs a')) {
     link.target = '_blank'
@@ -1898,6 +2098,17 @@ permalink: /garage/
     }
     $('doorButtons').append(button)
   }
+  const wheelSets = [
+    { name: 'MX-5 RF', front: [205, 45, 17, 8.5] },
+    { name: 'RX-8', front: [225, 45, 18, 9.25] },
+    { name: 'C8 Z06', front: [275, 30, 20, 11.25], rear: [345, 25, 21, 14.25] },
+  ]
+  const rackSelectors = [$('frontRack'), $('rearRack')]
+  rackSelectors.forEach((select, i) => {
+    for (const set of wheelSets) select.add(new Option(set.name))
+    select.add(new Option('No rack'))
+    select.selectedIndex = i
+  })
   const optionalDoorFields = []
   for (const [id, list] of Object.entries(fields))
     for (const [key, label, value, min = 0, max = 600] of list) {
@@ -1965,14 +2176,15 @@ permalink: /garage/
     ;[yaw, pitch, wallOnly = null] = views[name]
     fitOrbit = name === 'Orbit'
     orbitCenterX = orbitCenterY = 0
-    zoom = fitOrbit ? zoomStep ** 3 : zoomStep
+    zoom = fitOrbit ? zoomStep ** 3 : name === 'House entry' ? 1 : zoomStep
     draw()
   }
 
   // Lift height and overhead clearance
   const personHeight = 74
   const inch = (n) => `${Number(n.toFixed(3))}″`
-  let comparisonDrop
+  let comparisonDrop, comparisonRise
+  const needsLockEstimate = (model) => !model.lockChart && model.lock == null && model.max != null
   function lockClearanceFor(lock, below) {
     return lock && Math.min(lock.clearance, lock.low - below)
   }
@@ -1981,6 +2193,7 @@ permalink: /garage/
     const previous = models[select.selectedIndex]
     const drop = +$('drop').value
     models = $('fitOnly').checked ? allModels.filter((m) => {
+      if (needsLockEstimate(m)) return false
       const below = Math.max(drop, m.min)
       return lockClearanceFor(topLock(m, below), below) > personHeight
     }) : allModels
@@ -1997,33 +2210,35 @@ permalink: /garage/
     }
     comparisonDrop = undefined
   }
-  function updateComparison(drop, stepHeight) {
-    if (drop === comparisonDrop) return
+  function updateComparison(drop, stepHeight, rise) {
+    if (drop === comparisonDrop && rise === comparisonRise) return
     comparisonDrop = drop
-    const labels = [...document.querySelectorAll('.liftComparison thead th')].map((th) => th.innerText.replaceAll('\n', ' / '))
+    comparisonRise = rise
     const room = (n) => n < 0 ? `<strong>${inch(-n)} short</strong>` : inch(n)
     $('priceRows').innerHTML = models.map((m) => {
       const below = Math.max(drop, m.min)
-      const lock = topLock(m, below)
+      const lock = topLock(m, below, rise)
       const clearance = lockClearanceFor(lock, below)
       const height = !lock ? 'Unknown' : (m.lockChart ? '' : 'Est. ') + inch(lock.low) +
         (lock.low === lock.high ? '' : `–${inch(lock.high)}`)
-      const rise = m.max ? inch(m.max) : m.halo || m.lockOnly ? 'Unknown' : `Est. ${inch(defaultDeck(m, drop))}`
+      const fullRise = m.max ? inch(m.max) : m.halo || m.lockOnly ? 'Unknown' : `Est. ${inch(defaultDeck(m, drop))}`
       const opening = m.halo || m.upperDrive ? `${inch(m.drive)} lower<br>${m.upperDrive == null ? 'Unknown' : inch(m.upperDrive)} upper`
         : m.laneCenters ? `${inch(m.drive)} per lane`
-        : inch(m.drive) + (m.tireOpening ? ' tires' : '')
+        : m.drive == null ? 'Unknown' : inch(m.drive) + (m.tireOpening ? ' tires' : '')
       return `<tr>
-        <th scope="row"><a href="${m.url}" target="_blank" rel="noopener">${m.name}</a>${m.laneCenters ? `<br><small>Double-wide · ${m.capacity.toLocaleString('en-US')} lb ${m.combinedRating ? 'combined' : 'listed'}</small>` : ''}</th>
+        <th scope="row"><a href="${m.url}" target="_blank" rel="noopener">${m.name}</a>${m.laneCenters ? '<br><small>Double-wide</small>' : ''}</th>
         <td>${m.priceLabel}${m.regularPrice ? `<br><small>Regular ${usd.format(m.regularPrice)}</small>` : ''}</td>
-        <td>${inch(m.width)} × ${inch(m.frame)} × ${inch(m.height)}<br>${m.estimatedRamp ? 'Est. ' : ''}${inch(m.total)}</td>
+        <td>${m.capacity.toLocaleString('en-US')} lb${m.laneCenters ? ' total' : ''}</td>
+        <td>${m.certification ?? 'Unverified'}</td>
+        <td>${inch(m.width)} × ${m.estimatedFrame ? 'est. ' : ''}${inch(m.frame)} × ${inch(m.height)}<br>${m.estimatedRamp ? 'Est. ' : ''}${inch(m.total)}</td>
         <td>${inch(m.inside)}<br>${opening}</td>
-        <td>${inch(m.length)} × ${inch(m.track)}<br>${inch(m.spacing)}${m.laneCenters ? `<br>Lane centers: ${m.estimatedCenters ? 'est. ' : ''}${inch(m.laneCenters)}` : ''}</td>
-        <td>${rise}<br>${height}</td>
-        <td>${lock ? `Est. ${inch(clearance)}` : 'Unknown'}</td>
-        <td>${lock ? `${room(clearance - personHeight)} / ${room(lock.low - m.min - stepHeight - personHeight)}` : 'Unknown'}</td>
+        <td>${m.estimatedLength ? 'Est. ' : ''}${inch(m.length)} × ${inch(m.track)}<br>${inch(m.spacing)}${m.laneCenters ? `<br>Lane centers: ${m.estimatedCenters ? 'est. ' : ''}${inch(m.laneCenters)}` : ''}</td>
+        <td>${fullRise}<br>${height}</td>
+        <td>${lock ? `${lock.inferred ? '<a href="#lockQuestions">Rough est.</a>' : 'Est.'} ${inch(clearance)}` : 'Unknown'}</td>
+        <td>${lock ? `${room(clearance - personHeight)} / ${room(lock.low - (m.thickness ?? m.min) - stepHeight - personHeight)}` : 'Unknown'}</td>
       </tr>`
     }).join('')
-    for (const cell of $('priceRows').querySelectorAll('td')) cell.dataset.label = labels[cell.cellIndex]
+    labelCells($('priceRows'))
   }
 
   function defaultDeck(model, drop) {
@@ -2031,8 +2246,13 @@ permalink: /garage/
     return model.halo ? model.lock + Math.max(model.min, drop) : (model.max ?? model.lock + 6)
   }
 
-  function topLock(model, belowDeck) {
+  function topLock(model, belowDeck, rise) {
     if (model.lockChart) return model.lockChart
+    if (needsLockEstimate(model)) {
+      const height = model.max - rise
+      const clearance = Math.min(height - belowDeck, (model.underMax ?? Infinity) - rise)
+      return { low: height, high: height, clearance, inferred: true }
+    }
     if (model.lock == null) return null
     const height = model.lock + (model.lockUnderRunways ? model.min : belowDeck)
     return { low: height, high: height, clearance: model.lock }
@@ -2158,6 +2378,7 @@ permalink: /garage/
     $('liftPrice').textContent = m.priceLabel + ' · Dec 2026'
     $('highest').textContent = m.halo || m.lockOnly ? 'Estimated highest lock' : 'Full rise'
     const { frame, drive, length, spacing, track, min } = m
+    const thickness = m.thickness ?? min
     const {
       postWidth,
       postDepth,
@@ -2207,12 +2428,12 @@ permalink: /garage/
       const rampGap = (door - spacing - track) / 2 -
         (wide ? Math.max(...lanes.map((lane) => Math.abs(lane.x - lane.doorX))) : Math.abs(shift))
       $('rampInfo').textContent = removable
-        ? `Frame length: ${frame}″. Ramp outside garage: ${Math.max(0, -toe).toFixed(1)}″. Gap to nearest door frame: ${rampGap.toFixed(1)}″. Check that the ramps detach.`
+        ? `Frame length: ${frame}″. Ramp length outside the garage: ${Math.max(0, -toe).toFixed(1)}″. Gap to the nearest door frame: ${rampGap.toFixed(1)}″.`
         : ''
       const opening = wide && !m.halo && !m.upperDrive ? `Drive-through width: ${drive}″ per lane`
         : m.halo || m.upperDrive
         ? `Drive-through width: ${drive}″ below, ${m.upperDrive ? m.upperDrive + '″' : 'unknown'} above`
-        : `${m.tireOpening ? 'Tire opening' : 'Drive-through width'}: ${drive}″`
+        : drive == null ? 'Drive-through width: unknown' : `${m.tireOpening ? 'Tire opening' : 'Drive-through width'}: ${drive}″`
       $('spec').innerHTML =
         `${width}″ wide × ${m.total}″ long with ramps${m.estimatedRamp ? ' (estimated)' : ''}<br>` +
         `Post height: ${height}″ · Each runway: ${length}″ × ${track}″<br>${opening}<br>` +
@@ -2293,7 +2514,7 @@ permalink: /garage/
     ]
     buildFixtures(obstacles)
     const firstStep = boxes.find((part) => part.name === 'Step')
-    updateComparison(drop, firstStep.z + firstStep.h)
+    updateComparison(drop, firstStep.z + firstStep.h, rise)
     function placeFurniture(id, cx, cy, width, depth, height) {
       const name = moverNames[id]
       const firstPart = boxes.length
@@ -2314,7 +2535,9 @@ permalink: /garage/
       26,
       66,
     )
-    if ($('carts').selectedIndex === 0) {
+    const cartsPresent = $('carts').selectedIndex === 0
+    $('cartLids').disabled = !cartsPresent
+    if (cartsPresent) {
       const cartX = W + frontInset - 14
       for (let i = 0; i < 4; i++) {
         const cy = stepStart - 12.5 - i * 24
@@ -2337,7 +2560,15 @@ permalink: /garage/
           ].map(([dx, dy]) => [cartX + dx, cy + dy, z])
         }
         mesh(label, 'Body', [ring(7, 10, 8.5), ring(35, 12, 10), ring(37, 13, 11), ring(45, 13, 11)], color)
-        mesh(label, 'Lid', [ring(45, 13.5, 11.5), ring(47, 13.5, 11.5), ring(48, 11, 10)], lid)
+        const lidRings = [ring(45, 13.5, 11.5), ring(47, 13.5, 11.5), ring(48, 11, 10)]
+        const openLid = $('cartLids').selectedIndex === 1
+        const hinge = cartX + 13.5
+        if (openLid) for (const point of lidRings.flat()) {
+          const [x, , z] = point
+          point[0] = hinge - (z - 45)
+          point[2] = 45 + hinge - x
+        }
+        mesh(label, 'Lid', lidRings, lid)
         box(label + ' Handle', cartX - 13.5, cy - 5, 41, 2, 10, 3, lid)
         box(label + ' Grab bar', cartX - 12, cy - 4, 25, 1, 8, 1, '#ccd5df')
         for (const side of [-1, 1]) {
@@ -2352,7 +2583,8 @@ permalink: /garage/
             ),
             '#19222b',
           )
-          box(label + ' Lid rib', cartX - 9, cy + side * 7, 47.9, 18, 0.8, 0.1, lid)
+          if (openLid) box(label + ' Lid rib', hinge - 3, cy + side * 7, 49.5, 0.1, 0.8, 18, lid)
+          else box(label + ' Lid rib', cartX - 9, cy + side * 7, 47.9, 18, 0.8, 0.1, lid)
         }
       }
     }
@@ -2400,7 +2632,7 @@ permalink: /garage/
         }
       }
       for (const edge of runwayEdges) {
-        box('Runway', edge, y - length / 2, deck - min, track, length, min, steel)
+        box('Runway', edge, y - length / 2, deck - thickness, track, length, thickness, steel)
         if (!removable || preview)
           box('RampZone', edge, toe, 0, track, ramp, min, preview ? amber : steel, preview ? 0.85 : 0.35)
         if (removable) {
@@ -2565,7 +2797,7 @@ permalink: /garage/
         0,
         panelHeight,
         2,
-        '#ff6096',
+        '#28b5a5',
         i ? 'backPanel' : 'frontPanel',
       ]),
       alcoveEnd,
@@ -2582,6 +2814,33 @@ permalink: /garage/
     const sinkStart = D - 108
     const hasAlcove = setback > 0 && sinkStart >= stepEnd
     const tiledX = W + frontInset
+    const rackTargets = [], rackStats = []
+    const lidLimit = 48 + Math.hypot(27, 3)
+    for (const [i, select] of rackSelectors.entries()) {
+      const set = wheelSets[select.selectedIndex]
+      if (!set) continue
+      const name = i ? 'Tire rack by the steps' : 'Tire rack by the garage doors'
+      const cy = stepStart / 2 + (i ? 29 : -29)
+      const { bottom, top, depth, used } = buildTireRack(set, tiledX, cy, v.rackBar, v.rackOpening)
+      const target = [name, tiledX - depth, cy - 28, depth, 56, top - bottom, bottom]
+      rackTargets.push(target)
+      if (cy < 28 || cy + 28 > stepStart) issues.push(`${name} extends beyond the tiled wall`)
+      if (used > v.rackOpening) issues.push(`${set.name} wheels exceed the rack opening by ${inch(used - v.rackOpening)}`)
+      if (top >= H) issues.push(`${name} does not clear the ceiling`)
+      if (cartsPresent && bottom <= lidLimit) issues.push(`${name} may obstruct the cart lids`)
+      for (const part of boxes) {
+        if (!['Track', 'DoorSweep'].includes(part.name) && !part.envelope) continue
+        const extra = lift?.upperParts.includes(part) ? lift.travel : 0
+        if (part.z + part.h + extra < bottom || part.z > top ||
+          planGap(part, target[1], target[2], depth, 56) > 0) continue
+        const obstacle = part.name === 'DoorSweep' ? 'moving garage door' : part.name
+        const warning = `${name} may interfere with ${obstacle}`
+        if (!issues.includes(warning)) issues.push(warning)
+      }
+      rackStats.push(`${name} · ${set.name} wheels: ${inch(used)} of ${inch(v.rackOpening)} used · ` +
+        `Floor to lowest point: ${bottom.toFixed(1)}″ · Ceiling gap: ${(H - top).toFixed(1)}″` +
+        (cartsPresent ? ` · Gap above open lids: ${(bottom - lidLimit).toFixed(1)}″` : ''))
+    }
     const rubber = '#394044',
       metal = '#c5d0d6',
       brass = '#cc9950'
@@ -2734,7 +2993,7 @@ permalink: /garage/
         (issues.length ? `<strong>${linkModels(issues.join(' · '))}</strong>` : '')
       if (alerts.innerHTML !== messages) alerts.innerHTML = messages
       const clearText = floorMode ? 'No conflicts found in this layout.' : 'No conflicts found at the selected height.'
-      $('stats').innerHTML = (messages ? '' : clearText + '<br>') + stats
+      $('stats').innerHTML = (messages ? '' : clearText + '<br>') + [stats, ...rackStats].join('<br>')
       render(W, D, H, o, activeSpots, wide)
     }
     const gapText = (n) => {
@@ -2772,6 +3031,7 @@ permalink: /garage/
       ...obstacles.filter(([name]) => name !== 'Steps'),
       [panelSpace, 0, first, panelDepth, panelWidth],
       ['Mini-split', 0, acY, acDepth, acWidth, acHeight, acZ],
+      ...rackTargets,
     ]
     for (const car of lift.upperParts) {
       if (car.envelope && car.z + car.h + travel >= acZ && planGap(car, 0, acY, acDepth, acWidth) <= 0)
@@ -2835,7 +3095,7 @@ permalink: /garage/
     // Tire openings are not measured at mirror height.
     const upperOpening = m.halo ? m.upperDrive : m.tireOpening ? null : drive
     const lowerOpening = m.tireOpening ? null : drive
-    if (!m.max && !m.halo && !m.lockOnly) issues.push('Exotic Tall full rise estimated at 87″ — verify travel')
+    if (!m.max && !m.halo && !m.lockOnly) issues.push('Exotic Tall: full rise is an estimate (87″)')
     if ((m.halo || m.lockOnly) && deck > defaultDeck(m, drop)) issues.push('Runways are above the estimated highest lock')
     if (
       deck < min ||
@@ -2854,19 +3114,21 @@ permalink: /garage/
       )
     )
       issues.push('Lift posts are in the path of a garage door')
-    const lock = topLock(m, belowDeck)
+    const lock = topLock(m, belowDeck, rise)
     // Use the lowest setting for the car below and the highest for overhead clearance.
     const lockClearance = lockClearanceFor(lock, belowDeck)
     const adjustable = lock && lock.low !== lock.high
     const lockLabel = adjustable ? 'Chart minimum under lift' : m.halo ? 'Published clearance under lift' : 'Published gap under runways'
-    const lockDetails = lock
+    const lockDetails = lock?.inferred
+      ? `Rough estimate: ${inch(lock.low)} at the runway surface, ${inch(lockClearance)} under the lift. <a href="#lockQuestions">Ask the vendor</a>.`
+      : lock
       ? `${m.lockChart ? 'Runway height' : 'Estimated runway height'}: ${inch(lock.low)}${adjustable ? `–${inch(lock.high)}` : ''} · ${lockLabel}: ${inch(lock.clearance)}` +
         (lockClearance < lock.clearance ? ` · Estimated clearance under lift: ${inch(lockClearance)}` : '')
-      : 'Height and clearance unknown. Check the lift manual.'
+      : 'No height or clearance figures available for the top lock.'
     if (wide) {
       const atLock = lock && deck >= lock.low - 1e-8 && deck <= lock.high + 1e-8
       const rows = [
-        `Headroom (6′2″): floor to lift ${gap(underside - personHeight)} · first step to runway ${gap(deck - min - firstStep.h - personHeight)}`,
+        `Headroom for a 6′2″ person: ${gap(underside - personHeight)} on the floor · ${gap(deck - min - firstStep.h - personHeight)} on the first step`,
         `${atTop && m.max ? 'Full rise (not a storage lock)' : atLock ? 'Estimated top lock' : 'Runway height (lock unverified)'}: ${inch(deck)} · Under lift: ${gap(underside)}`,
         `<b>${m.name} top lock</b> · ${lockDetails}`,
         `Lift to back wall: ${gap(D - start - total)} · Steps: ${gap(liftGaps.get('Steps'))} · Panel working space: ${gap(liftGaps.get(panelSpace))}`,
@@ -2935,7 +3197,7 @@ permalink: /garage/
         ? (m.underMax ? `<br>Maximum clearance under runways: ${m.underMax}″ (not a lock measurement).` : '')
         : `<br>Headroom for a 6′2″ person: ${gap(lockClearance - personHeight)}<br>
         Gap above ${linkModels(cars[l].name)}: ${gap(lockClearance - lowerHeight)}<br>
-        <small>${adjustable ? 'This older chart may not match your lift.' : 'Check the actual lock adjustment.'} <a href="#lifts">How clearance is calculated</a></small>`)
+        <small><a href="#lifts">How clearance is calculated</a></small>`)
     const { name: lowerName, length: lowerLength } = cars[l]
     const lowerConflicts = [],
       upperConflicts = []
@@ -3004,7 +3266,7 @@ permalink: /garage/
     checkSwings()
     let lockStatus = 'Lock position unverified'
     if (lock && deck >= lock.low - 1e-8 && deck <= lock.high + 1e-8) {
-      lockStatus = adjustable ? 'Within top lock range; verify adjustment'
+      lockStatus = adjustable ? 'Within the adjustable top lock range'
         : m.lockChart ? 'Matches published top lock height' : 'Matches estimated top lock'
     }
     const position = atTop && !m.halo
@@ -3024,13 +3286,13 @@ permalink: /garage/
       else if (overhead < releaseTravel - 1e-8)
         warnings.push(`Raising the ${cars[u].name} ${inch(releaseTravel)} from the top lock would leave less than ${inch(roofGap)} to the ${limit}. Only ${inch(Math.max(0, overhead))} of rise preserves that gap.`)
     }
-    const stepHeadroom = deck - min - (firstStep.z + firstStep.h + personHeight)
-    showResults(`Headroom (6′2″): floor to lift ${gap(underside - personHeight)} · first step to runway ${gap(stepHeadroom)}<br>
-   ${position} · Estimated height under lift: ${gap(underside)} · Gap above lower car: ${gap(bottom)}<br>
+    const stepHeadroom = deck - thickness - (firstStep.z + firstStep.h + personHeight)
+    showResults(`Headroom for a 6′2″ person: ${gap(underside - personHeight)} on the floor · ${gap(stepHeadroom)} on the first step<br>
+   ${position} · Estimated clearance under lift: ${gap(underside)} · Gap above ${linkModels(cars[l].name)}: ${gap(bottom)}<br>
    ${lockComparison}<br>
-   Upper car${travel ? ' while unlocking' : ''}: overhead gap ${gap(H - top)} · ${profile.part ? `Garage door gap: ${gap(rail - doorTop)} over ${profile.part}` : 'Garage door does not pass over the car'}<br>
+   ${linkModels(cars[u].name)} on lift${travel ? ' while releasing the locks' : ''}: ceiling gap ${gap(H - top)} · ${profile.part ? `Garage door gap: ${gap(rail - doorTop)} above the ${profile.part}` : 'Garage door does not pass over the car'}<br>
    Mirrors to posts per side: upper car ${gap((inside - upperWidth) / 2)} · lower car ${gap((inside - lowerWidth) / 2)}<br>
-   ${m.tireOpening ? `Tire opening vs. wider car body per side: ${gap((drive - Math.max(cars[u].width, cars[l].width)) / 2)} (mirror clearance unknown)` : `Drive-through gap per side with mirrors: upper car ${upperOpening == null ? 'unknown' : gap((upperOpening - upperWidth) / 2)} · lower car ${gap((lowerOpening - lowerWidth) / 2)}`}<br>
+   ${drive == null ? 'Drive-through gap with mirrors: unknown' : m.tireOpening ? `Tire opening: ${gap((drive - Math.max(cars[u].width, cars[l].width)) / 2)} per side for the wider car, excluding mirrors` : `Drive-through gap per side with mirrors: upper car ${upperOpening == null ? 'unknown' : gap((upperOpening - upperWidth) / 2)} · lower car ${gap((lowerOpening - lowerWidth) / 2)}`}<br>
    Lift to back wall: ${gap(D - start - total)}
    ${near && near !== 'Steps' ? ` · Lift parts to ${near.toLowerCase()}: ${gap(gapSide)}` : ''}
    ${liftGaps.has('Steps') ? ` · Lift to steps through full travel: ${gap(liftGaps.get('Steps'))}` : ''}`)
@@ -3252,6 +3514,44 @@ permalink: /garage/
           box('Step', a + (i * w) / 4, b, 0, w / 4, d, (h * (i + 1)) / 4, i % 2 ? '#bfad98' : '#a89380')
         }
     }
+  }
+
+  function buildTireRack(set, wallX, cy, barZ, opening) {
+    const steel = '#bd4835', silver = '#aab9c5'
+    const centerX = wallX - 15, halfSpan = 8, barRadius = 0.75
+    const rear = set.rear ?? set.front
+    const wheels = [rear, set.front, set.front, rear]
+    const used = wheels.reduce((sum, wheel) => sum + wheel[3], 0)
+    let bottom = barZ - 1, top = barZ + 25, depth = 26
+    box('Tire rack track', wallX - 1, cy - 28, top - 3, 1, 56, 3, steel)
+    for (const side of [-1, 1]) {
+      const y = cy + side * (opening / 2 + 0.75)
+      box('Tire rack upright', wallX - 2, y - 0.75, bottom, 2, 1.5, 26, steel)
+      box('Tire rack arm', wallX - 26, y - 0.75, bottom, 26, 1.5, 2, steel)
+      tube('Tire rack', 'Brace', wallX, y, [[-25, barZ], [-1, top - 1]], 0.75, steel)
+      box('Tire rack bar', centerX + side * halfSpan - barRadius, cy - opening / 2,
+        barZ - barRadius, 2 * barRadius, opening, 2 * barRadius, silver)
+    }
+    let y = cy - used / 2
+    for (const [section, aspect, rim, width] of wheels) {
+      const radius = rim / 2 + section * aspect / 2540
+      // The tread rests between the bars, so its lowest point is below them.
+      const z = barZ + Math.sqrt((radius + barRadius) ** 2 - halfSpan ** 2)
+      bottom = Math.min(bottom, z - radius)
+      top = Math.max(top, z + radius)
+      depth = Math.max(depth, wallX - centerX + radius)
+      const ring = (offset, r) => Array.from({ length: 24 }, (_, j) => {
+        const angle = j * Math.PI / 12
+        return [centerX + r * Math.cos(angle), y + offset, z + r * Math.sin(angle)]
+      })
+      mesh('Tire rack', set.name + ' tire', [
+        ring(0, radius - 0.8), ring(0.8, radius), ring(width - 0.8, radius), ring(width, radius - 0.8),
+      ], '#242931')
+      mesh('Tire rack', 'Wheel', [ring(-0.05, rim / 2), ring(width + 0.05, rim / 2)], silver)
+      mesh('Tire rack', 'Hub', [ring(-0.1, 3), ring(width + 0.1, 3)], '#455362')
+      y += width
+    }
+    return { bottom, top, depth, used }
   }
 
   function buildMotorcycle(mx, my, bw, bd, across) {
@@ -3976,7 +4276,7 @@ permalink: /garage/
         ) ||
           b.name.startsWith('Sink ') ||
           b.name.startsWith('Hose ') ||
-          b.name.includes(' cart '))
+          b.name.startsWith('Tire rack ') || b.name.includes(' cart '))
       )
     })
     const ca = Math.cos(yaw),
@@ -4419,7 +4719,8 @@ permalink: /garage/
         }
       } else {
         turns.car = 0
-        $('upperFacing').selectedIndex = $('lowerFacing').selectedIndex = 0
+        $('upperFacing').selectedIndex = 1
+        $('lowerFacing').selectedIndex = 0
         $('upperOffset').value = 0
         resetFields.push('shift', 'park', 'parkY')
       }
