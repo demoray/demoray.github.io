@@ -31,7 +31,7 @@ permalink: /garage/
   aside select {
     min-width: 0;
   }
-  label:has(#upper, #lower, #otherCar, #bike, #model, #serviceModel, #serviceUse, .wideVehicle, .wheelSet),
+  label:has(#upper, #lower, #otherCar, #bike, #model, #singleModel, #serviceModel, #serviceUse, .wideVehicle, .wheelSet),
   #floorCars label:has(select) {
     display: block;
   }
@@ -39,6 +39,7 @@ permalink: /garage/
   #lower,
   #otherCar,
   #serviceModel,
+  #singleModel,
   #serviceUse,
   #model,
   .wideVehicle,
@@ -316,8 +317,9 @@ permalink: /garage/
     <label>
       Mode
       <select id="floorMode">
-        <option value="lift">Four-post / parking lift</option>
-        <option value="service">Two-post service lift</option>
+        <option value="lift">4 post</option>
+        <option value="service">2 post</option>
+        <option value="single">1 post</option>
         <option value="floor">No lift</option>
       </select>
     </label>
@@ -344,8 +346,20 @@ permalink: /garage/
     <div id="liftControls">
       <details>
         <summary id="liftHeading">Four-post lift</summary>
+        <div id="singleControls" hidden>
+          <label>Model<select id="singleModel">
+            <option value="parking">ASEplatinum / Tuxedo SP-6K-SS · Parking</option>
+            <option value="mobile">iDEAL MSC-6KLP · Mobile service</option>
+          </select></label>
+          <label>Column side (looking in)
+            <select id="columnSide">
+              <option value="-1">Left · panel side</option>
+              <option value="1" selected>Right · steps side</option>
+            </select>
+          </label>
+        </div>
         <div id="serviceControls" hidden>
-          <label>Model<select id="serviceModel"></select></label>
+          <div id="twoPostPicker"><label>Model<select id="serviceModel"></select></label></div>
           <small id="serviceSpec"></small>
           <label>Use<select id="serviceUse">
             <option value="work">Service / headroom</option>
@@ -371,19 +385,32 @@ permalink: /garage/
             locks and release travel before use. Auto-fit does not select a mechanical lock.</small>
         </div>
         <div id="fourPostControls">
+        <div id="parkingPicker">
         <label class="headroomFilter"><input type="checkbox" id="fitOnly" checked>Only lifts with over 6′2″ of clearance</label>
         <small>This uses the space under the lift at its highest mechanical lock.
           It excludes lifts without published lock figures.
-          The car on top may limit how high you can raise it. Uncheck to see all layouts, including
-          two-post parking platforms. <a href="#reference">Lifts without a 3D layout</a>.</small>
+          The car on top may limit how high you can raise it. Uncheck to include two-post parking lifts.
+          For the SP-6K-SS, choose <b>1 post</b> under Mode.
+          <a href="#reference">Lifts without a 3D layout</a>.</small>
         <label
           >Model
           <select id="model"></select
         ></label>
+        </div>
+        <div id="singleParkingControls" hidden>
+          <label>Gap between runways
+            <select id="singleGap">
+              <option value="39.375">Narrow · 39⅜″</option>
+              <option value="45.625">Wide · 45⅝″</option>
+            </select>
+          </label>
+          <small>Side shift moves the runway centerline. Check tire placement on both runways.
+            The 3″ drive-over base may interfere with low cars. Verify slab and anchors before installation.</small>
+        </div>
         <small><b id="liftPrice"></b> · <a href="#prices">Compare prices</a></small
         ><br>
         <small id="spec"></small>
-        <details>
+        <details id="postEditor">
           <summary>Posts and base plates</summary>
           <small id="postSource"></small>
           <div id="postFields"></div>
@@ -603,7 +630,7 @@ permalink: /garage/
     </p>
     <p>
       Use <b>Rotate 90°</b> to turn the selected car, table or toolbox clockwise.
-      To reverse a car on or under the lift, change the direction it faces under <b>Four-post lift</b>.
+      To reverse a car on or under the lift, change the direction it faces in the lift controls.
       <b>Reset positions</b> restores the starting positions for this layout.
     </p>
     <button type="button" id="resetPosition">Reset positions</button>
@@ -1034,6 +1061,17 @@ permalink: /garage/
   </p>
 
   <h2 id="prices">Four-post and parking lift prices and specifications · USD</h2>
+  <p id="singleSpecs">
+    <b>SP-6K-SS single-post parking lift.</b>
+    <a href="https://www.asedeals.com/products/workhorse-single-column-parking-lift-sp-6k-ss">ASEplatinum</a>
+    and <a href="https://tuxedoautoequip.com/product/sp-6k-ss">Tuxedo</a> list the same dimensions.
+    The <a href="https://cdn.prod.website-files.com/6622a6b24957c5c7c22743dd/669565784763cfb3d07c7c9d_SP-6K-SS%20(Mar%202023).pdf#page=3">March 2023 manual</a>
+    differs. This layout reserves 113¾″ across with a rear pump and 188″ including hinged ramps.
+    It uses the smaller published clearance (76¹⁵⁄₁₆″). Neither clearance figure confirms a lock height.
+    The column, pump, base forks and cantilever arms are estimates from the drawing. Confirm the exact
+    revision, loaded deflection, tire fit and panel access. The manual calls for at least 6″ of
+    3,000 psi concrete. Drip-tray rails are not rated here for a bridge jack.
+  </p>
   <label class="headroomFilter"><input type="checkbox" id="priceFitOnly" checked>Only lifts with over 6′2″ of clearance</label>
   <small>This filters both the table and the lift selector. It hides lifts with 74″ or less
     under the highest lock and lifts without published lock figures. Uncheck it to see the rough estimates.</small>
@@ -1990,7 +2028,17 @@ permalink: /garage/
       source: 'Ape Double Wide drawing. Post sizes inferred from spans. Plate sizes estimated.' },
     note: 'Listing: 92″ tall, 79″ rise with a single ramp pair. Drawing: 96.1″ tall. Runway edges imply 56.065″ centers, not the marked 54.84″. Confirm spacing, opening and top lock.',
   })
+  const singlePost = {
+    name: 'ASEplatinum / Tuxedo SP-6K-SS', url: 'https://tuxedoautoequip.com/product/sp-6k-ss',
+    dealer: 'https://www.asedeals.com/products/workhorse-single-column-parking-lift-sp-6k-ss',
+    single: true, capacity: 6000, width: 113.75, height: 110.25, total: 188, frame: 157,
+    estimatedFrame: true, length: 151.9375, track: 18.875, spacing: 58.25,
+    min: 4, max: 81.1875, underMax: 76.9375, thickness: 4,
+    posts: { postWidth: 10, postDepth: 16, plateWidth: 52, plateDepth: 39, plateThickness: 3 },
+  }
+  models.push(singlePost)
   const prices = {
+    [singlePost.name]: [6813],
     'Ape ST (4P-9K-ST)': [2799, 3749],
     'Ape XT (4P-8K-XT)': [2999, 3849],
     'Ape XL (4P-9K-XL)': [3099, 3999],
@@ -2265,7 +2313,10 @@ permalink: /garage/
   }
   const floorSlots = floorSpots.map(({ id }) => $(id))
   let floorMode = false
-  const serviceMode = () => $('floorMode').value === 'service'
+  const singleMode = () => $('floorMode').value === 'single'
+  const mobileMode = () => singleMode() && $('singleModel').value === 'mobile'
+  const serviceMode = () => $('floorMode').value === 'service' || mobileMode()
+  const parkingModel = () => singleMode() ? singlePost : models[$('model').selectedIndex]
   const compareBelow = () => !serviceMode() || $('serviceUse').value === 'compare'
   const apeSite = 'https://apeautolifts.com/products/'
   const bendSite = 'https://www.bendpak.com/car-lifts/two-post-lifts/'
@@ -2561,14 +2612,27 @@ permalink: /garage/
     const amount = price ? ` · ${usd.format(price)}` : ''
     $('serviceModel').add(new Option(`${name} · ${sizes.serviceTall}″ tall${amount}`, name, selected, selected))
   }
-  const servicePreset = () => serviceModels[$('serviceModel').selectedIndex]
+  const mobileLift = {
+    name: 'iDEAL MSC-6KLP', capacity: 6, ceiling: 108,
+    url: 'https://tuxedoautoequip.com/product/ideal-imobile-msc-6klp',
+    note: 'Mobile service only · 1,500 lb per arm. 8′6⅜″ tall, 6′ rise, 3¹⁵⁄₁₆″ drive-over height. ' +
+      'Check floor level, ground clearance, balance and arm angles. Base and pivot locations estimated from ' +
+      '<a href="https://tuxedoautoequip.com/wp-content/uploads/2019/11/iMOBILE-MSC-6KLP-Sep-2019.pdf#page=4">Fig. 1</a>. ' +
+      'The handle is shown upright. Allow extra space to maneuver the unloaded lift.',
+    // The long axis of the mobile base runs across the car. Mirror the column
+    // clearance for the shared centered-car calculations, not for drawing posts.
+    sizes: { serviceWidth: 101.5625, baseDepth: 45.1875, serviceTall: 102.375, serviceGap: 2 * 41 },
+    postWidth: 11, postDepth: 16,
+    reach: { main: [19.6875, 26], off: [24.625, 34] },
+  }
+  const servicePreset = () => mobileMode() ? mobileLift : serviceModels[$('serviceModel').selectedIndex]
   function loadServiceModel() {
     for (const [id, value] of Object.entries({ baseDepth: 20, ...servicePreset().sizes })) $(id).value = value
   }
   function currentSlots() {
     if (floorMode) return floorSlots
     if (serviceMode()) return liftSlots
-    return models[$('model').selectedIndex].laneCenters ? wideSlots : liftSlots
+    return parkingModel().laneCenters ? wideSlots : liftSlots
   }
   for (const group of [liftSlots, floorSlots, wideSlots]) {
     group.forEach((slot, i) => {
@@ -2582,7 +2646,7 @@ permalink: /garage/
   for (const m of allModels) {
     const [price, regular] = prices[m.name] ?? []
     const amount = price ? usd.format(price) : 'Not listed'
-    m.priceLabel = amount + (regular ? ' sale' : '')
+    m.priceLabel = amount + (m.single ? ' at ASE' : regular ? ' sale' : '')
     m.option = new Option(`${m.name}${m.platform ? ' · 2-post parking' : ''} · ${amount}`, m.name, m === defaultLift, m === defaultLift)
     m.regularPrice = regular
   }
@@ -3033,11 +3097,13 @@ permalink: /garage/
     const select = $('model')
     const previous = models[select.selectedIndex]
     const drop = +$('drop').value
-    models = $('fitOnly').checked ? allModels.filter((m) => {
+    models = allModels.filter((m) => {
+      if (m.single) return false
+      if (!$('fitOnly').checked) return true
       if (needsLockEstimate(m)) return false
       const below = Math.max(drop, m.min)
       return lockClearanceFor(topLock(m, below), below) > personHeight
-    }) : allModels
+    })
     const doubleGroup = document.createElement('optgroup')
     doubleGroup.label = 'Double-wide · two up, two below'
     select.replaceChildren()
@@ -3046,7 +3112,7 @@ permalink: /garage/
     const next = models.includes(previous) ? previous : models.includes(defaultLift) ? defaultLift : models[0]
     select.value = next.name
     if (next !== previous) {
-      autoFit = true
+      if (!singleMode()) autoFit = true
       loadPosts()
     }
     comparisonDrop = undefined
@@ -3057,7 +3123,8 @@ permalink: /garage/
     comparisonDrop = drop
     comparisonRise = rise
     const room = (n) => n < 0 ? `<strong>${inch(-n)} short</strong>` : inch(n)
-    $('priceRows').innerHTML = models.map((m) => {
+    const comparisonModels = $('fitOnly').checked ? models : allModels
+    $('priceRows').innerHTML = comparisonModels.map((m) => {
       const below = Math.max(drop, m.min)
       const lock = topLock(m, below, rise)
       const clearance = lockClearanceFor(lock, below)
@@ -3070,12 +3137,12 @@ permalink: /garage/
         : inch(m.drive) + (m.tireOpening ? ' tires' : '')
       return `<tr>
         <th scope="row"><a href="${m.url}" target="_blank" rel="noopener">${m.name}</a>${m.laneCenters ? '<br><small>Double-wide</small>' : ''}${m.platform ? '<br>2-post platform' : ''}${m.estimates ? `<br><small>Estimated: ${m.estimates}</small>` : ''}</th>
-        <td>${m.priceLabel}${m.regularPrice ? `<br><small>Regular ${usd.format(m.regularPrice)}</small>` : ''}</td>
+        <td>${m.dealer ? `<a href="${m.dealer}">${m.priceLabel}</a>` : m.priceLabel}${m.regularPrice ? `<br><small>Regular ${usd.format(m.regularPrice)}</small>` : ''}</td>
         <td>${m.capacity.toLocaleString('en-US')} lb${m.laneCenters ? ' total' : ''}</td>
         <td>${m.certification ?? 'Unverified'}</td>
         <td>${inch(m.width)} × ${m.estimatedFrame ? 'est. ' : ''}${inch(m.frame)} × ${inch(m.height)}<br>${m.estimatedRamp ? 'Est. ' : ''}${inch(m.total)}</td>
-        <td>${inch(m.inside)}<br>${opening}</td>
-        <td>${m.estimatedLength ? 'Est. ' : ''}${inch(m.length)} × ${inch(m.track)}<br>${inch(m.spacing)}${m.laneCenters ? `<br>Lane centers: ${m.estimatedCenters ? 'est. ' : ''}${inch(m.laneCenters)}` : ''}</td>
+        <td>${m.single ? '<a href="#singleSpecs">Single post</a>' : inch(m.inside) + '<br>' + opening}</td>
+        <td>${m.estimatedLength ? 'Est. ' : ''}${inch(m.length)} × ${inch(m.track)}<br>${inch(m.spacing)}${m.single ? ' or 64.5″' : ''}${m.laneCenters ? `<br>Lane centers: ${m.estimatedCenters ? 'est. ' : ''}${inch(m.laneCenters)}` : ''}</td>
         <td>${fullRise}<br>${height}</td>
         <td>${lock ? `${lock.inferred ? '<a href="#lockQuestions">Rough est.</a>' : 'Est.'} ${inch(clearance)}` : 'Unknown'}</td>
         <td>${lock ? `${room(clearance - personHeight)} / ${stepHeight ? room(lock.low - (m.thickness ?? m.min) - stepHeight - personHeight) : 'No steps'}` : 'Unknown'}</td>
@@ -3135,7 +3202,7 @@ permalink: /garage/
   }
   $('highest').onclick = () => {
     autoFit = false
-    $('deck').value = defaultDeck(models[$('model').selectedIndex], +$('drop').value)
+    $('deck').value = defaultDeck(parkingModel(), +$('drop').value)
     draw()
   }
   for (const button of $('upperStops').children) {
@@ -3147,13 +3214,21 @@ permalink: /garage/
 
   // Read controls, assemble the scene, then report clearances and render.
   function draw(save = true) {
-    const service = serviceMode(), below = compareBelow()
+    syncRampPosition()
+    const service = serviceMode(), single = singleMode(), mobile = mobileMode(), below = compareBelow()
+    $('singleControls').hidden = !single
+    $('singleParkingControls').hidden = !single
+    $('twoPostPicker').hidden = $('connection').parentElement.hidden = mobile
+    for (const id of ['serviceWidth', 'serviceGap', 'serviceTall', 'padMax', 'baseDepth'])
+      $(id).parentElement.hidden = mobile
+    $('serviceStart').previousElementSibling.textContent = mobile ? 'Door to front of mobile base' : 'Door to front of base plates'
+    $('parkingPicker').hidden = $('postEditor').hidden = $('ramps').parentElement.hidden = single
     $('serviceControls').hidden = !service
     $('fourPostControls').hidden = $('runwayControls').hidden = $('runwayPosition').hidden = service
     $('lowerControls').hidden = !below
-    $('liftHeading').textContent = service ? 'Two-post lift' : 'Four-post / parking lift'
+    $('liftHeading').textContent = mobile ? 'Single-post service lift' : service ? 'Two-post service lift' : single ? 'Single-post parking lift' : 'Four-post / parking lift'
     $('padHeight').parentElement.hidden = $('padMode').value === 'auto'
-    $('beamDepth').parentElement.hidden = $('connection').value !== 'top'
+    $('beamDepth').parentElement.hidden = mobile || $('connection').value !== 'top'
     $('autoFit').setAttribute('aria-pressed', String(autoFit))
     const custom = perDoorParking()
     const slots = currentSlots()
@@ -3225,7 +3300,8 @@ permalink: /garage/
       return
     }
     const v = Object.fromEntries(inputs.map((el) => [el.id, +el.value]))
-    const overheadBeam = service && $('connection').value === 'top'
+    const overheadBeam = service && !mobile && $('connection').value === 'top'
+    if (mobile) Object.assign(v, mobileLift.sizes, { padMax: Math.min(75.5625, v.pickup + 72) })
     if (service) {
       if (v.serviceWidth <= v.serviceGap) {
         $('warnings').textContent = 'Overall width must exceed the distance between columns.'
@@ -3263,12 +3339,17 @@ permalink: /garage/
     } = v
     const W = v.garageWidth, span = W - stairs
     const m = service ? {
-      name: $('serviceModel').value, width: v.serviceWidth, frame: v.baseDepth, total: v.baseDepth,
+      name: servicePreset().name, width: v.serviceWidth, frame: v.baseDepth, total: v.baseDepth,
       spacing: 0, track: 0, min: v.pickup, max: v.padMax,
-    } : models[$('model').selectedIndex]
+    } : parkingModel()
     if (!service) $('liftPrice').textContent = m.priceLabel + ' · Dec 2026'
     $('highest').textContent = m.halo || m.lockOnly ? 'Estimated highest lock' : 'Full rise'
-    const { frame, drive, length, spacing, track, min } = m
+    const { frame, drive, length, track, min } = m
+    const spacing = m.single ? track + Number($('singleGap').value) : m.spacing
+    const columnSide = Number($('columnSide').value)
+    const runwayHalf = (spacing + track) / 2
+    // The runway centerline stays on the bay axis. The column and pump extend on one side only.
+    const columnFace = runwayHalf + 9
     const thickness = m.thickness ?? min
     const {
       postWidth,
@@ -3278,15 +3359,15 @@ permalink: /garage/
       plateWidth,
       plateDepth,
       plateThickness,
-    } = v
+    } = m.single ? { ...m.posts, postHeight: m.height, postGap: 2 * columnFace } : v
     const outer = inside + 2 * postWidth
-    const width = Math.max(m.width, outer, plateWidth * 2)
+    const width = m.single || mobile ? m.width : Math.max(m.width, outer, plateWidth * 2)
     const postOffset = (inside + postWidth) / 2
     const plateOffset = Math.min(postOffset, (width - plateWidth) / 2)
     const endInset = Math.max(postDepth, plateDepth) / 2
     const postPitch = frame - 2 * endInset
-    const removable = !floorMode && !service && $('ramps').value !== 'attached',
-      preview = !floorMode && !service && $('ramps').value === 'preview'
+    const removable = !floorMode && !service && !m.single && $('ramps').value !== 'attached',
+      preview = removable && $('ramps').value === 'preview'
     const ramp = m.total - frame,
       total = removable ? frame : m.total,
       half = width / 2
@@ -3322,13 +3403,15 @@ permalink: /garage/
       if (service) {
         const upperY = y + v.serviceOffset
         const preset = servicePreset()
-        const changed = Object.entries(preset.sizes).some(([id, value]) => $(id).value !== String(value))
+        const changed = !mobile && Object.entries(preset.sizes).some(([id, value]) => $(id).value !== String(value))
         $('serviceSpec').innerHTML = `<a href="${preset.url}" target="_blank" rel="noopener">Manufacturer specs</a> · ` +
           `${(preset.capacity * 1000).toLocaleString('en-US')} lb · ${changed ? 'Edited dimensions' : 'Preset dimensions'}. ` +
           (preset.price ? `${usd.format(preset.price)} listed. ` : '') +
           (preset.estimatedGap ? 'Column gap estimated. ' : '') + preset.note
         if (preset.ceiling > H) issues.push(`Manufacturer ceiling or cylinder height requirement: ${inch(preset.ceiling)}.`)
-        if (outer > m.width || postDepth > plateDepth) issues.push('Check column and base plate dimensions against the lift footprint.')
+        if (mobile && (v.pickup < 3.9375 || v.pickup > 6.3125))
+          issues.push('Lift point outside the listed iDEAL swivel pad range (3¹⁵⁄₁₆″–6⁵⁄₁₆″). Verify clearance and adapters.')
+        if (!mobile && (outer > m.width || postDepth > plateDepth)) issues.push('Check column and base plate dimensions against the lift footprint.')
         placeCar(u, x, upperY, $('upperFacing').selectedIndex * 2, v, swings)
         const upperParts = boxes
         boxes = []
@@ -3354,7 +3437,8 @@ permalink: /garage/
       $('rampInfo').textContent = removable
         ? `Frame length: ${frame}″. Ramp length outside the garage: ${Math.max(0, -toe).toFixed(1)}″. Gap to the nearest door frame: ${rampGap.toFixed(1)}″.`
         : ''
-      const opening = drive == null ? 'Drive-through width: unknown'
+      const opening = m.single ? `Runway centers: ${inch(spacing)} · Column on ${columnSide < 0 ? 'left' : 'right'}`
+        : drive == null ? 'Drive-through width: unknown'
         : wide && !m.halo && !m.upperDrive ? `Drive-through width: ${drive}″ per lane`
         : m.halo || m.upperDrive
         ? `Drive-through width: ${drive}″ below, ${m.upperDrive ? m.upperDrive + '″' : 'unknown'} above`
@@ -3368,14 +3452,22 @@ permalink: /garage/
         `<br>Double-wide · ${m.capacity.toLocaleString('en-US')} lb ${m.combinedRating ? 'combined' : 'listed'} capacity. Check load distribution and wheelbase.<br>
         ${v.laneCenters !== m.laneCenters ? 'Edited' : m.estimatedCenters ? 'Estimated' : 'Nominal'} lane centers: ${inch(v.laneCenters)}. Door centers: ${inch(right - left)} apart.`)
       if (m.note) $('spec').insertAdjacentHTML('beforeend', `<br>${m.note} <a href="#lifts">Limits</a>`)
-      $('spec').insertAdjacentHTML(
-        'beforeend',
-        `<br>Posts: ${inch(postWidth)} × ${inch(postDepth)} · Gap: ${inch(inside)}<br>Base plates: ${inch(plateWidth)} × ${inch(plateDepth)}${postOverrides.has(m) ? ' (edited)' : ' (includes estimates)'}`,
-      )
-      $('postLayout').textContent =
-        `Frame length: ${inch(frame)}. Ramps extend ${inch(ramp)}. Post centers are ${inch(2 * postOffset)} apart across the lift` +
-        (m.platform ? '. Two posts shown at the platform midpoint. Verify their location and base footprint before checking panel access.' :
-        ` and ${inch(postPitch)} apart front to back. Gap between front and rear posts: ${inch(postPitch - postDepth)}. Width between plates: ${inch(2 * plateOffset - plateWidth)}. Runway centers: ${inch(spacing)} apart.`)
+      if (m.single) {
+        $('spec').insertAdjacentHTML('beforeend',
+          `<br><a href="${m.dealer}" target="_blank" rel="noopener">ASEplatinum</a> · 6,000 lb · 19 locks, heights unverified.<br>` +
+          `Listed maximum under track: 77³⁄₁₆″. Manual: 76¹⁵⁄₁₆″. The lowest arm may be lower. ` +
+          `<a href="#singleSpecs">Drawing, slab and clearance limits</a>`)
+        $('rampInfo').textContent = 'Hinged ramps stay attached. Shown supported when raised.'
+      } else {
+        $('spec').insertAdjacentHTML(
+          'beforeend',
+          `<br>Posts: ${inch(postWidth)} × ${inch(postDepth)} · Gap: ${inch(inside)}<br>Base plates: ${inch(plateWidth)} × ${inch(plateDepth)}${postOverrides.has(m) ? ' (edited)' : ' (includes estimates)'}`,
+        )
+        $('postLayout').textContent =
+          `Frame length: ${inch(frame)}. Ramps extend ${inch(ramp)}. Post centers are ${inch(2 * postOffset)} apart across the lift` +
+          (m.platform ? '. Two posts shown at the platform midpoint. Verify their location and base footprint before checking panel access.' :
+          ` and ${inch(postPitch)} apart front to back. Gap between front and rear posts: ${inch(postPitch - postDepth)}. Width between plates: ${inch(2 * plateOffset - plateWidth)}. Runway centers: ${inch(spacing)} apart.`)
+      }
       // Build the upper car at runway level, then raise the same geometry after fitting.
       const upperTurns = $('upperFacing').selectedIndex * 2
       const spareLength = length - cars[u].length
@@ -3537,29 +3629,78 @@ permalink: /garage/
         box('Track', t - 1, 0, rail, 2, reach, 2, amber, 0.65)
       }
     }
+    function buildSinglePost(deck) {
+      // Distances are measured outward from the car center toward the selected column.
+      const edge = width - runwayHalf
+      const leftEdge = x - (columnSide < 0 ? edge : runwayHalf)
+      box('LiftFootprint', leftEdge, start, 0, width, total, 0.25, steel, 0.13)
+      const first = boxes.length
+      function part(name, from, to, offset, depth, z, h, color = steel) {
+        box(name, x + (columnSide < 0 ? -to : from), y + offset - depth / 2, z, to - from, depth, h, color)
+      }
+      const back = columnFace + postWidth
+      const baseEdge = back + 3
+      part('Base plate', columnFace - 3, baseEdge, 0, plateDepth, 0, plateThickness, '#448ca8')
+      part('Post', columnFace, back, 0, postDepth, plateThickness, height - plateThickness)
+      part('Power unit', back, edge, 0, 10, 39, 26, '#448ca8')
+      const armDepth = Math.max(drop, m.max - m.underMax)
+      const armBottom = Math.max(0, deck - armDepth)
+      part('Carriage', columnFace - 6, columnFace, 0, 48, armBottom, deck - armBottom + 5)
+      for (const sign of [-1, 1]) {
+        part('Base fork', baseEdge - plateWidth, columnFace - 3, sign * 8, 6, 0, plateThickness, '#448ca8')
+        part('Cantilever arm', -runwayHalf, columnFace, sign * 22, 4, armBottom, deck - armBottom)
+        const a = x + (sign * spacing - track) / 2
+        box('Runway', a, y - length / 2, deck - thickness, track, length, thickness, steel)
+        box('Hinged ramp', a, toe, deck - thickness, track, y - length / 2 - toe, thickness, steel)
+      }
+      return boxes.slice(first)
+    }
     function buildLift() {
       const { deck, rampGap } = lift
       if (service) {
-        box('LiftFootprint', x - half, start, 0, width, total, 0.25, steel, 0.13)
+        const farEnd = 32
+        const baseLeft = mobile ? x - (columnSide > 0 ? farEnd : width - farEnd) : x - half
+        box('LiftFootprint', baseLeft, start, 0, width, total, 0.25, steel, 0.13)
         const first = boxes.length
+        if (mobile) {
+          const face = inside / 2
+          const part = (name, from, to, depth, z, h, offset = 0) =>
+            box(name, x + (columnSide < 0 ? -to : from), y + offset - depth / 2, z, to - from, depth, h, steel)
+          part('Mobile base', face - 6, face + postWidth + 2, total, 0, 3.9375)
+          part('Post', face, face + postWidth, postDepth, 3.9375, height - 3.9375)
+          part('Power unit', face + postWidth, face + postWidth + 9, 10, 44, 22)
+          part('Pallet jack', face + postWidth, width - farEnd, 9, 0, 9)
+          part('Handle', width - farEnd - 2, width - farEnd, 7, 9, 38)
+          for (const end of [-1, 1]) part('Base fork', -farEnd, face - 6, 8, 0, 3.9375, end * 14)
+          part('Lifting frame', -27, face, 9, lift.pad - v.armDrop, v.armDrop - 0.5)
+          part('Lifting frame', 34, face, 34, lift.pad - v.armDrop, v.armDrop - 0.5)
+          part('Lifting frame', -27, -22, 14, lift.pad - v.armDrop, v.armDrop - 0.5)
+        }
         for (const side of [-1, 1]) {
-          const center = x + side * postOffset
-          box('Base plate', x + side * plateOffset - plateWidth / 2, start, 0, plateWidth, plateDepth, plateThickness, '#448ca8')
-          box('Post', center - postWidth / 2, y - postDepth / 2, plateThickness,
-            postWidth, postDepth, height - plateThickness, steel)
+          if (!mobile) {
+            const center = x + side * postOffset
+            box('Base plate', x + side * plateOffset - plateWidth / 2, start, 0, plateWidth, plateDepth, plateThickness, '#448ca8')
+            box('Post', center - postWidth / 2, y - postDepth / 2, plateThickness,
+              postWidth, postDepth, height - plateThickness, steel)
+          }
+          const main = side === columnSide
+          const pivotX = mobile ? (main ? 37 : 24.5) : inside / 2
+          const pivotY = mobile ? (main ? 15 : 5) : 3
           for (const end of [-1, 1]) {
-            const edge = x + side * inside / 2, pivot = y + end * 3
+            const edge = x + side * pivotX, pivot = y + end * pivotY
             const px = x + side * v.padSpan / 2, py = lift.upperY + end * v.padPitch / 2
             const dx = px - edge, dy = py - pivot
             box('Swing arm', edge, pivot - 2, lift.pad - v.armDrop, Math.hypot(dx, dy), 4, v.armDrop - 0.5, steel)
             Object.assign(boxes.at(-1), { edge, pivot, rotation: Math.atan2(dy, dx) })
+            if (mobile) boxes.at(-1).armSide = main ? 'main' : 'off'
             box('Lift pad', px - 2, py - 2, lift.pad - 0.5, 4, 4, 0.5, amber)
           }
         }
         if (overheadBeam) box('Overhead beam', x - inside / 2, y - 4, height - v.beamDepth, inside, 8, v.beamDepth, steel)
-        if ($('connection').value === 'floor') box('Floor plate', x - inside / 2, y - 5, 0, inside, 10, 1, steel)
+        if (!mobile && $('connection').value === 'floor') box('Floor plate', x - inside / 2, y - 5, 0, inside, 10, 1, steel)
         return boxes.slice(first)
       }
+      if (m.single) return buildSinglePost(deck)
       const ends = m.platform ? [y] : [front + endInset, front + frame - endInset]
       if (postOffset + postWidth / 2 > plateOffset + plateWidth / 2 + 1e-6 || plateDepth < postDepth)
         issues.push('Post extends beyond base plate')
@@ -4175,11 +4316,11 @@ permalink: /garage/
     const liftWarnings = new Map()
     const maxRise = service ? lift.pad + travel : Math.max(deck + travel, defaultDeck(m, drop) + (m.halo || m.lockOnly ? rise : 0))
     for (const part of liftParts) {
-      const moving = part.name === 'Runway' || part.name === 'Beam' || part.name === 'Swing arm' || part.name === 'Lift pad'
+      const moving = ['Runway', 'Beam', 'Swing arm', 'Lift pad', 'Lifting frame', 'Cantilever arm', 'Carriage', 'Hinged ramp'].includes(part.name)
       const label = part.name === 'Beam' ? 'Crossbeam' : part.name === 'RampZone' ? 'Ramp' : part.name
       // Only the height changes during travel, so one vertical interval covers every position.
       const low = moving ? Math.max(0, Math.min(min, deck) - part.h) : part.z
-      const high = moving ? maxRise : part.z + part.h
+      const high = moving ? maxRise + (part.name === 'Carriage' ? 5 : 0) : part.z + part.h
       if (footprint(part).some(([px, py]) => px < 0 || py < 0 || px > W || py > D))
         liftWarnings.set(`${label} extends outside the garage`, '')
       for (const [name, a, b, w, d, h = Infinity, z = 0] of liftTargets) {
@@ -4222,13 +4363,13 @@ permalink: /garage/
       const gapToPost = (inside - vehicleWidth) / 2
       const opening = servicePreset().drive
       if (opening && vehicleWidth >= opening) issues.push('Mirrors do not clear the listed drive-through opening.')
-      if (height >= H) issues.push('Two-post lift does not clear the ceiling.')
-      if (gapToPost <= 0) issues.push('Vehicle mirrors do not clear the columns.')
+      if (height >= H) issues.push('Service lift does not clear the ceiling.')
+      if (gapToPost <= 0) issues.push('Vehicle mirrors do not clear the lift column.')
       if (v.padSpan + 4 > cars[u].width || v.padPitch + 4 > cars[u].length || v.padSpan >= inside)
         issues.push('Check the lift point spacing against the car and columns.')
       if (liftParts.some((p) => p.z <= rail + 2 && p.z + p.h >= rail && p.b < reach &&
           openings.some(({ center, width }) => overlap(p.a, p.w, center - width / 2, width))))
-        issues.push('Two-post lift intersects garage door travel.')
+        issues.push('Service lift intersects garage door travel.')
       function checkServiceCar(index, cy, w) {
         const { name, length } = cars[index]
         check(name, x, cy, w, length)
@@ -4244,7 +4385,22 @@ permalink: /garage/
         checkServiceCar(l, y, lowerWidth)
         if (low <= lowerHeight) issues.push(`The ${cars[l].name} does not clear the estimated wheel and arm envelope.`)
       }
-      const arms = liftParts.filter((part) => part.name === 'Swing arm').map((part) => part.w)
+      const arms = liftParts.filter((part) => part.name === 'Swing arm')
+      function armReach(label, side) {
+        const lengths = arms.filter((part) => part.armSide === side).map((part) => part.w)
+        const shortest = Math.min(...lengths), longest = Math.max(...lengths)
+        let text = inch(shortest) + (longest - shortest > 0.001 ? `–${inch(longest)}` : '')
+        if (side) {
+          const [minReach, maxReach] = mobileLift.reach[side]
+          text += ` (listed ${inch(minReach)}–${inch(maxReach)})`
+          if (shortest < minReach || longest > maxReach)
+            issues.push(`${label} outside the listed range. Verify actual lift points and pivot positions.`)
+        }
+        return [label, text]
+      }
+      const reachRows = mobile
+        ? [armReach('Column-side reach (estimate)', 'main'), armReach('Opposite-side reach (estimate)', 'off')]
+        : [armReach('Arm reach needed (estimate)')]
       checkSwings()
       showResults(`<h3>${m.name} · ${linkModels(cars[u].name)} on pads</h3>` + readings([
         ['Pad height (lock unverified)', inch(lift.pad)],
@@ -4257,16 +4413,15 @@ permalink: /garage/
         overheadBeam && ['Car to overhead shutoff (estimate)', gap(height - v.beamDepth - roof)],
         ['Car to moving garage door', profile.part ? gap(rail - profile.under - deck) : 'No overlap'],
         ['Lift to ceiling', gap(H - height)],
-        ['Mirror to column per side', gap(gapToPost)],
+        [mobile ? 'Mirror to column (estimate)' : 'Mirror to column per side', gap(gapToPost)],
         opening && ['Mirror to listed drive-through per side', gap((opening - vehicleWidth) / 2)],
-        ['Arm reach needed (estimate)', inch(Math.min(...arms)) +
-          (Math.max(...arms) - Math.min(...arms) > 0.001 ? `–${inch(Math.max(...arms))}` : '')],
+        ...reachRows,
         liftGaps.has(panelSpace) && ['Lift to reserved panel area', gap(liftGaps.get(panelSpace))],
         liftGaps.has('Steps') && ['Lift to steps', gap(liftGaps.get('Steps'))],
       ]) + '<small>Gaps are at the displayed height. Headroom varies under the chassis. Verify the actual low points and arm ranges.</small>')
       return
     }
-    const belowDeck = Math.max(drop, min)
+    const belowDeck = Math.max(drop, min, m.single ? m.max - m.underMax : 0)
     const underside = Math.min(deck - belowDeck, m.underMax ?? Infinity)
     const bottom = underside - lowerHeight,
       top = deck + travel + upperHeight
@@ -4407,6 +4562,11 @@ permalink: /garage/
     clearance(lowerConflicts, 'space under the lift at this height', underside, lowerHeight)
     if (lockClearance != null) clearance(lowerConflicts, 'top lock', lockClearance, lowerHeight)
     function checkWidth(conflicts, mirrorWidth, opening, bodyWidth) {
+      if (m.single) {
+        clearance(conflicts, 'mirror to column', columnFace, mirrorWidth / 2)
+        clearance(conflicts, 'mirror to moving carriage', columnFace - 6, mirrorWidth / 2)
+        return
+      }
       clearance(conflicts, 'between posts with mirrors', inside, mirrorWidth)
       if (opening != null && opening < inside && mirrorWidth < inside)
         clearance(conflicts, 'drive-through with mirrors', opening, mirrorWidth)
@@ -4484,7 +4644,8 @@ permalink: /garage/
       [`${upper} mirror to post`, gap((inside - upperWidth) / 2)],
       [`${lower} mirror to post`, gap((inside - lowerWidth) / 2)],
     ]
-    if (m.tireOpening) sideGaps.push(['Wider car to tire opening (no mirrors)', gap((drive - Math.max(cars[u].width, cars[l].width)) / 2)])
+    if (m.single) sideGaps.push(['Wider car to moving carriage (estimate)', gap(columnFace - 6 - Math.max(upperWidth, lowerWidth) / 2)])
+    else if (m.tireOpening) sideGaps.push(['Wider car to tire opening (no mirrors)', gap((drive - Math.max(cars[u].width, cars[l].width)) / 2)])
     else for (const [car, opening, width] of [[upper, upperOpening, upperWidth], [lower, lowerOpening, lowerWidth]])
       sideGaps.push([`${car} mirror to drive-through opening`, opening == null ? 'Unknown' : gap((opening - width) / 2)])
     showResults(`<h3>${m.name} · ${position}</h3>` +
@@ -4496,7 +4657,7 @@ permalink: /garage/
         ...headroom,
       ]) +
       clearanceSection('lockGaps', 'Highest mechanical lock', lockComparison) +
-      clearanceSection('entryGaps', 'Entry gaps per side', readings(sideGaps)) +
+      clearanceSection('entryGaps', m.single ? 'Column-side gaps' : 'Entry gaps per side', readings(sideGaps)) +
       clearanceSection('liftGaps', 'Lift to walls and fixtures', readings(surroundings)))
   }
   // Scene geometry
@@ -5849,7 +6010,7 @@ permalink: /garage/
       d: +$('garageDepth').value,
       h: 1,
     }
-    const text = serializeOBJ(floorMode ? 'No lift' : serviceMode() ? $('serviceModel').value : $('model').value, [floor, ...boxes])
+    const text = serializeOBJ(floorMode ? 'No lift' : serviceMode() ? servicePreset().name : parkingModel().name, [floor, ...boxes])
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([text]))
     a.download = 'garage.obj'
@@ -5879,10 +6040,12 @@ permalink: /garage/
     $('bike').querySelector('[value="frame"]').hidden = floorMode
   }
   let attached = true
+  let wasSingle = false
   function syncRampPosition() {
-    const next = $('ramps').value === 'attached'
+    const m = wasSingle ? singlePost : parkingModel()
+    wasSingle = singleMode()
+    const next = wasSingle || $('ramps').value === 'attached'
     if (next === attached) return
-    const m = models[$('model').selectedIndex]
     $('start').value = Number((+$('start').value + (next ? -1 : 1) * (m.total - m.frame)).toFixed(3))
     $('start').previousElementSibling.textContent = next ? 'Door to ramp tip' : 'Door to lift frame'
     attached = next
@@ -5896,12 +6059,12 @@ permalink: /garage/
     }
     if (e.target === $('drop') && e.target.validity.valid && $('fitOnly').checked) filterModels()
     if (e.target === $('floorMode')) {
-      if (serviceMode()) $('liftHeading').parentElement.open = true
+      if (serviceMode() || singleMode()) $('liftHeading').parentElement.open = true
+      if (wasSingle !== singleMode()) autoFit = true
       return setFloorMode(e.target.value === 'floor')
     }
     if (e.target === $('serviceModel')) loadServiceModel()
     if (e.target === view) return setView(view.value)
-    if (e.target === $('ramps')) syncRampPosition()
     if (e.target === $('deck')) autoFit = false
     if (e.target === $('model')) {
       autoFit = true
@@ -5960,7 +6123,7 @@ permalink: /garage/
       for (const id of bikeControls) $(id).value = floorBike[id]
       bikeAnchor = 'manual'
     } else {
-      const m = models[$('model').selectedIndex]
+      const m = parkingModel()
       if (serviceMode()) {
         resetFields.push('serviceShift', 'serviceStart', 'serviceOffset', 'park', 'parkY')
         turns.car = 0
@@ -6235,6 +6398,8 @@ permalink: /garage/
           [...layoutEdits].some((id) => /^bayCar\d+[XY]$/.test(id))) $('bayParking').value = 'bays'
     }
     if (bays.length !== 2) $('bayParking').value = 'bays'
+    // Older setups selected the SP-6K-SS from the four-post menu.
+    if (state?.model === singlePost.name && $('floorMode').value === 'lift') $('floorMode').value = 'single'
     $('priceFitOnly').checked = $('fitOnly').checked
     for (const model of allModels) {
       const sizes = state?.posts?.[model.name]
@@ -6246,8 +6411,8 @@ permalink: /garage/
       $('model').value = state.model
       loadPosts()
       if (validValue($('laneCenters'), state.values?.laneCenters)) $('laneCenters').value = state.values.laneCenters
-      autoFit = state.autoFit !== false
     }
+    if (singleMode() || validValue($('model'), state?.model)) autoFit = state.autoFit !== false
     // Saved start already uses the selected ramp reference point.
     const start = $('start').value
     syncRampPosition()
