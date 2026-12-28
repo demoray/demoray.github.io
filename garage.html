@@ -1,0 +1,4518 @@
+---
+permalink: /garage/
+---
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garage lift planner</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+    background: #0f1d2a;
+    color: #e3edf4;
+    font: 15px/1.5 system-ui;
+  }
+  #workspace {
+    display: grid;
+    grid-template-columns: 320px 1fr;
+  }
+  aside {
+    background: #192d3c;
+    padding: 20px;
+    min-width: 0;
+  }
+  h1 {
+    font-size: 22px;
+    margin: 0;
+  }
+  aside select {
+    min-width: 0;
+  }
+  label:has(#upper, #lower, #otherCar, #bike, #model, .wideVehicle),
+  #floorCars label:has(select) {
+    display: block;
+  }
+  #upper,
+  #lower,
+  #otherCar,
+  #model,
+  .wideVehicle,
+  #floorCars select,
+  #bike {
+    display: block;
+    width: 100%;
+  }
+  h2,
+  summary {
+    font-size: 15px;
+    color: #81e6ce;
+    margin: 14px 0 6px;
+  }
+  label {
+    display: flex;
+    justify-content: space-between;
+    margin: 5px 0;
+  }
+  label[hidden] {
+    display: none;
+  }
+  input,
+  button,
+  select {
+    color: inherit;
+    background: #0b1c29;
+    border: 1px solid #496477;
+    border-radius: 5px;
+    padding: 5px;
+  }
+  input {
+    width: 74px;
+  }
+  .headroomFilter {
+    justify-content: flex-start;
+    gap: 6px;
+  }
+  .headroomFilter input {
+    width: auto;
+    accent-color: #81e6ce;
+  }
+  #upperOffset {
+    width: 100%;
+    margin: 0;
+    accent-color: #81e6ce;
+  }
+  #upperStops {
+    display: flex;
+    justify-content: space-between;
+  }
+  button,
+  summary {
+    cursor: pointer;
+  }
+  button:hover {
+    background: #38596c;
+  }
+  #viewer {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 14px;
+  }
+  canvas {
+    width: 100%;
+    height: 0;
+    object-fit: contain;
+    flex: 1 0 0;
+    min-height: 30dvh;
+    touch-action: pan-y pinch-zoom;
+    cursor: grab;
+  }
+  canvas.plan {
+    touch-action: none;
+  }
+  small,
+  p {
+    color: #b8cad7;
+  }
+  a {
+    color: #8dd8fe;
+  }
+  nav {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  #results {
+    margin: 0 14px 14px;
+    font-variant-numeric: tabular-nums;
+    background: #193242;
+    padding: 12px;
+    border-radius: 8px;
+  }
+  #warnings {
+    flex: none;
+  }
+  #viewer.dragging #warnings {
+    position: absolute;
+    inset: auto 14px 14px;
+    background: #0f1d2aee;
+  }
+  #fitWarnings {
+    color: #ffd7d7;
+    background: #702834;
+    padding: 4px 8px;
+    margin-bottom: 6px;
+    border-radius: 4px;
+    font-weight: bold;
+  }
+  strong {
+    color: #ffc16e;
+  }
+  b {
+    color: #91efd6;
+  }
+  article {
+    padding: 24px;
+  }
+  li {
+    margin-bottom: 8px;
+  }
+  article h2 {
+    font-size: 18px;
+    margin-top: 24px;
+  }
+  article nav {
+    gap: 8px 18px;
+    margin: 12px 0;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  th,
+  td {
+    text-align: left;
+    vertical-align: top;
+    padding: 9px;
+    border-bottom: 1px solid #395162;
+  }
+  thead {
+    background: #193242;
+  }
+  .liftComparison tbody th {
+    background: #193242;
+  }
+  @media (max-width: 1050px) {
+    .liftComparison thead {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      overflow: hidden;
+    }
+    .liftComparison table,
+    .liftComparison tbody {
+      display: block;
+    }
+    .liftComparison tbody tr {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+      margin-bottom: 16px;
+    }
+    .liftComparison tbody th {
+      grid-column: 1 / -1;
+    }
+    .liftComparison td::before {
+      content: attr(data-label);
+      display: block;
+      color: #91efd6;
+      font-size: 0.9em;
+    }
+  }
+  td {
+    color: #c6d5df;
+  }
+  @media (max-width: 600px) {
+    article {
+      padding: 14px;
+    }
+    th,
+    td {
+      padding: 6px 4px;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+  }
+  button[aria-pressed='true'] {
+    background: #186453;
+    border-color: #81e6ce;
+  }
+  #doorButtons,
+  #roomButtons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+  #roomButtons button:first-child {
+    grid-column: 1/-1;
+  }
+  @media (max-width: 760px) {
+    main {
+      display: flex;
+      flex-direction: column;
+    }
+    #workspace {
+      display: contents;
+    }
+    aside {
+      order: 1;
+    }
+    #viewer {
+      position: relative;
+      align-self: stretch;
+    }
+  }
+</style>
+<main>
+  <div id="workspace">
+  <aside>
+    <h1>Garage lift planner</h1>
+    <small><a href="#notes">Measurements &amp; limits</a></small>
+    <div><button type="button" id="save">Export OBJ</button></div>
+    <label>
+      Mode
+      <select id="floorMode">
+        <option value="lift">Lift</option>
+        <option value="floor">No lift</option>
+      </select>
+    </label>
+    <label>View <select id="view"></select></label>
+    <label
+      >Walls &amp; doors
+      <select id="walls">
+        <option>Fade near walls</option>
+        <option>Solid</option>
+        <option>Hidden</option>
+      </select></label
+    >
+    <details>
+      <summary>Room doors</summary>
+      <div id="roomButtons"></div>
+      <button type="button" id="autoDoors">Automatic garage doors</button>
+      <small
+        >Highlighted doors are open. Left and right are as seen from inside.
+        In automatic mode, both garage doors open in the From doors view with solid walls.
+        The ramp preview opens the lift bay door. Manual choices stay in effect until you select
+        Automatic garage doors.</small
+      >
+    </details>
+    <div id="liftControls">
+      <details>
+        <summary>Four-post lift</summary>
+        <label class="headroomFilter"><input type="checkbox" id="fitOnly" checked>Only lifts I fit under (6′2″)</label>
+        <small>From the floor at the highest lock. The cars and ceiling can limit lift height.</small>
+        <label
+          >Model
+          <select id="model"></select
+        ></label>
+        <small><b id="liftPrice"></b> · <a href="#prices">Compare prices</a></small
+        ><br>
+        <small id="spec"></small>
+        <details>
+          <summary>Posts and base plates</summary>
+          <small id="postSource"></small>
+          <div id="postFields"></div>
+          <small id="postLayout"></small>
+          <button type="button" id="resetPosts">Reset posts and plates</button>
+        </details>
+        <label
+          >Bay
+          <select id="bay">
+            <option>Electrical panels</option>
+            <option selected>Steps</option>
+          </select></label
+        >
+        <div id="wideParking" hidden>
+          <small>Both lanes rise together. Positive car offsets move toward the back wall.
+            Lane centers are measured from the middle of one runway pair to the middle of the other.</small>
+          <div id="wideFields"></div>
+        </div>
+        <div id="singleParking">
+        <label
+          >Car on lift
+          <select id="upper"></select
+        ></label>
+        <label>Upper car faces
+          <select id="upperFacing"><option>Back wall</option><option>Garage doors</option></select>
+        </label>
+        <label for="upperOffset">Upper car position on runways</label>
+        <input type="range" id="upperOffset" min="-100" max="100" value="0" aria-describedby="upperGaps">
+        <div id="upperStops">
+          <button type="button" value="-100">Garage doors</button>
+          <button type="button" value="0">Center</button>
+          <button type="button" value="100">Back wall</button>
+        </div>
+        <small id="upperGaps"></small>
+        <label
+          >Car under lift
+          <select id="lower"></select
+        ></label>
+        <label>Lower car faces
+          <select id="lowerFacing"><option>Back wall</option><option>Garage doors</option></select>
+        </label>
+        </div>
+        <label
+          >Approach ramps
+          <select id="ramps">
+            <option value="attached">Attached</option>
+            <option value="parked">Removed for parking</option>
+            <option value="preview" selected>Preview with door open</option>
+          </select></label
+        >
+        <small id="rampInfo"></small>
+        <div id="lift"></div>
+        <button type="button" id="autoFit" aria-pressed="true">Auto-fit height</button>
+        <button type="button" id="highest">Full rise</button> <br><small
+          >Changing the runway height turns off auto-fit. The orange figure is 6 ft 2 in tall.</small
+        >
+        <div id="locked"></div>
+      </details>
+      <details id="otherParking">
+        <summary>Other bay parking</summary>
+        <label
+          >Vehicle
+          <select id="otherCar"></select
+        ></label>
+        <div id="carPosition"></div>
+        <small
+          >At zero offset, the car is centered in the bay. Positive values move it toward the steps.
+          Negative values move it toward the panels. Depth is the distance from the closed garage door
+          to the center of the car.</small
+        >
+      </details>
+    </div>
+    <details id="floorCars" hidden open>
+      <summary>Three-car parking</summary>
+      <small>Starting positions are approximate. X and Y locate each car’s center.
+        Select Move to drag or rotate any car. Gaps include mirrors but not the space needed to turn.</small>
+    </details>
+    <details>
+      <summary>Car doors</summary>
+      <div id="doorButtons"></div>
+      <small
+        >The <a data-model="rx8">RX-8</a> front doors must open before the rear doors. The
+        <a data-model="csr">Caterham</a> has no doors.</small
+      >
+      <details>
+        <summary>Door estimates · inches &amp; degrees</summary>
+        <div id="leaves"></div>
+      </details>
+    </details>
+    <details>
+      <summary>Motorcycle parking</summary>
+      <small><a data-model="daytona">Triumph Daytona 675</a></small>
+      <label
+        >Parking
+        <select id="bike">
+          <option value="frame" selected>Between lift and back wall</option>
+          <option value="lower"></option>
+          <option value="other"></option>
+          <option value="manual">Manual position</option>
+          <option value="off">Off</option>
+        </select></label
+      >
+      <div id="bikeSettings">
+        <label
+          >Orientation
+          <select id="orientation">
+            <option>Across garage</option>
+            <option>Lengthwise</option>
+          </select></label
+        >
+        <div id="motorcycle"></div>
+        <small id="bikePosition"></small>
+        <small id="bikeGapNote"></small>
+      </div>
+    </details>
+    <details>
+      <summary>Table and toolbox</summary>
+      <small>Zero returns each item to its starting position. Positive X moves it toward the steps.
+        Positive Y moves it toward the back wall.</small>
+      <div id="furniture"></div>
+    </details>
+    <details>
+      <summary>Electrical panel access</summary>
+      <div id="panels"></div>
+      <small
+        >The working space check excludes parked vehicles. In the three-car layout, open the panel
+        doors to check their swing against parked vehicles.</small
+      >
+    </details>
+    <details>
+      <summary>Mini-split</summary>
+      <small>Centered above the rear pair of electrical panel doors. Dimensions are photo estimates in inches.</small>
+      <div id="miniSplit"></div>
+    </details>
+    <details>
+      <summary>Garage size and door travel</summary>
+      <label
+        >Trash &amp; recycling carts
+        <select id="carts">
+          <option>On curb</option>
+          <option>Removed</option>
+        </select></label
+      >
+      <div id="room"></div>
+    </details>
+    <details>
+      <summary>Fixtures and vehicle heights</summary>
+      <div id="allow"></div>
+    </details>
+    <details>
+      <summary>Widths with mirrors</summary>
+      <small>Some widths are estimates. Measure from mirror tip to mirror tip. With mirrors folded,
+        use the widest part of the vehicle, including the folded mirrors.</small>
+      <div id="mirrors"></div>
+    </details>
+    <p>
+      Amber shows the estimated path of the garage doors. Select <b>Move</b>, then click or drag an outline.
+      Dragging the motorcycle switches it to manual parking.
+    </p>
+    <p>
+      <b>Rotate 90°</b> turns a floor car, table or toolbox clockwise. To reverse either car in the lift bay,
+      use <b>Four-post lift</b>. <b>Reset</b> restores positions and directions for the current layout.
+    </p>
+    <button type="button" onclick="location.reload()">Reset all settings</button>
+  </aside>
+  <section id="viewer">
+    <nav aria-label="Position controls">
+      <button type="button" id="move">Move</button>
+      <button type="button" id="rotate">Rotate 90°</button>
+      <button type="button" id="resetPosition" aria-label="Reset all positions">Reset</button>
+      <button type="button" id="zoomOut" aria-label="Zoom out">−</button>
+      <button type="button" id="zoomIn" aria-label="Zoom in">+</button>
+      <a href="#results">Stats</a>
+      <small id="selection" aria-live="polite"></small>
+      <small id="hint"></small>
+    </nav>
+    <canvas
+      id="scene"
+      tabindex="0"
+      aria-label="Garage model. In plan view click or drag an outlined item. Arrows move the selection. R turns a floor car, table or toolbox."
+    ></canvas>
+    <div id="warnings" role="alert"></div>
+  </section>
+  </div>
+  <section id="results" aria-label="Current clearances">
+    <b>Current clearances</b> · <a href="#viewer">Back to the model</a>
+    <div id="stats"></div>
+  </section>
+</main>
+<article id="notes">
+  <h1>Measurements and limits</h1>
+  <nav aria-label="Reference sections">
+    <a href="#garage">Garage</a><a href="#vehicles">Vehicles</a><a href="#doors">Door swings</a
+    ><a href="#lifts">Lifts</a><a href="#prices">Prices</a>
+  </nav>
+  <p>
+    All dimensions are in inches. The tables show the original measurements and estimates.
+    They stay the same when you change settings in the viewer.
+  </p>
+
+  <h2 id="garage">Garage dimensions</h2>
+  <p>
+    X runs from the electrical panels toward the steps. Y runs from the closed garage doors toward the
+    back wall. Z is height above the floor. The OBJ file uses inches but has no unit label.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Feature</th>
+        <th scope="col">Default</th>
+        <th scope="col">Measurement notes</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">Clear width</th>
+        <td>237″</td>
+        <td>Panel doors to the first step. The steps project another 42″ from the entry wall.</td>
+      </tr>
+      <tr>
+        <th scope="row">Depth</th>
+        <td>339″</td>
+        <td>Closed garage doors to the rear wall.</td>
+      </tr>
+      <tr>
+        <th scope="row">Overhead clearance</th>
+        <td>141″</td>
+        <td>
+          Floor to the lowest fixed obstruction above each vehicle. The default is an estimate at one point.
+        </td>
+      </tr>
+      <tr>
+        <th scope="row">Back wall TV</th>
+        <td id="tvSize"></td>
+        <td>Estimated from the movable workbench width minus 2″. Assumes a 16:9 TV with a 3″ wall projection. Centered across all four closet doors
+          and halfway between their tops and the modeled ceiling. <span id="tvPosition"></span></td>
+      </tr>
+      <tr>
+        <th scope="row">Garage doors</th>
+        <td>108″ wide × 96″ high each</td>
+        <td>
+          Estimated openings. Height is from the floor to the underside of the header. The bay centers are
+          65″ and 198″ from the panel wall.
+        </td>
+      </tr>
+      <tr>
+        <th scope="row">Door travel</th>
+        <td>124″ high × 110″ deep</td>
+        <td>Lowest moving edge and distance into the garage. Amber shows the travel area.</td>
+      </tr>
+      <tr>
+        <th scope="row">Trash and recycling carts</th>
+        <td>23″ wide × 27″ deep × 42″ high</td>
+        <td>
+          Estimated size per cart. Two gray trash carts and two yellow recycling carts sit on the curb.
+        </td>
+      </tr>
+      <tr>
+        <th scope="row">Electrical access</th>
+        <td>48″ deep</td>
+        <td>
+          Working space directly in front of both pairs of panel doors. This is a planning estimate,
+          not a code requirement.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    <b>Electrical panels.</b> Keep the doors and working space clear. The access check includes
+    the lift, table, toolbox and fixed fixtures. It does not include parked vehicles.
+    An electrician can confirm how much working space the panels need.
+  </p>
+
+  <h2 id="vehicles">Vehicle dimensions</h2>
+  <p>
+    <b>Width.</b> The table excludes mirrors. Floor checks use the mirror width along the full length of the
+    car. Post and drive-through checks include mirrors, but a tire opening alone cannot confirm mirror
+    clearance. For a close fit, check the actual distance between mirror tips.
+  </p>
+  <p>
+    <b>Height.</b> Ceiling checks use the full vehicle height. Garage door checks use the estimated shape
+    of the vehicle directly under the door. Pickup bed height includes the cover or cargo, measured from
+    the ground. Bed heights and cab positions are estimates. Check racks and other accessories separately.
+  </p>
+  <table id="vehicleSpecs">
+    <thead>
+      <tr>
+        <th scope="col">Vehicle and source</th>
+        <th scope="col">Length × width × height</th>
+        <th scope="col">Vehicle details</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr id="csr">
+        <th scope="row">
+          <a href="https://www.ultimatecarpage.com/spec/2140/Caterham-CSR-260.html">Caterham CSR 260</a>
+        </th>
+        <td>129.9″ × 66.3″ × 44.9″</td>
+        <td>91.1″ wheelbase. Measure the roll bar and mirrors to confirm clearance.</td>
+      </tr>
+      <tr id="mx5">
+        <th scope="row">
+          <a href="https://www.edmunds.com/mazda/mx-5-miata-rf/2021/features-specs/">Mazda MX-5 RF</a>
+        </th>
+        <td>154.1″ × 68.3″ × 49″</td>
+        <td>Retractable fastback with a 90.9″ wheelbase.</td>
+      </tr>
+      <tr id="rx8">
+        <th scope="row">
+          <a href="https://www.edmunds.com/mazda/rx-8/2004/features-specs/">Mazda RX-8</a>
+        </th>
+        <td>174.3″ × 69.7″ × 52.8″</td>
+        <td>106.4″ wheelbase and rear-hinged back doors.</td>
+      </tr>
+      <tr id="tacoma">
+        <th scope="row">
+          <a href="https://www.edmunds.com/toyota/tacoma/2013/double-cab/features-specs/"
+            >Toyota Tacoma</a
+          >
+        </th>
+        <td>208.1″ × 74.6″ × 70.1″</td>
+        <td>Double Cab 4WD with a 60.3″ short bed and a 127.4″ wheelbase.</td>
+      </tr>
+      <tr id="daytona">
+        <th scope="row">
+          <a href="https://www.mbike.com/triumph/daytona-675/2012">Triumph Daytona 675</a>
+        </th>
+        <td>79.5″ × 28″ × 43.5″</td>
+        <td>54.9″ wheelbase. Parking checks use an 84″ × 34″ area. Allow for lean, mirrors and the stand.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2 id="doors">Door swing estimates</h2>
+  <p>
+    <b>Garage doors.</b> Lift clearance includes the full path of each overhead door, even when the door
+    appears closed.
+  </p>
+  <p>
+    <b>House entry, electrical panels and closets.</b> The clearance checks assume each door opens 90°
+    on hinges at the outer edge of the opening.
+  </p>
+  <p>
+    <b>Car doors.</b> The table shows the distance from the front bumper to the front hinge, then each
+    door’s length from hinge to latch and its opening angle. The values are estimates, not factory specifications.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Vehicle</th>
+        <th scope="col">Nose to hinge</th>
+        <th scope="col">Front door</th>
+        <th scope="col">Rear door</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row"><a data-model="mx5">MX-5 RF</a></th>
+        <td>56″</td>
+        <td>
+          <a href="https://www.mazdausa.com/vehicles/mx-5-miata-rf">49″</a> at
+          <a
+            href="https://www.ridc.org.uk/features-reviews/out-and-about/choosing-car/car/mx-5-rf-2dr-coupe-2017"
+            >70°</a
+          >
+        </td>
+        <td>None</td>
+      </tr>
+      <tr>
+        <th scope="row"><a data-model="rx8">RX-8</a></th>
+        <td>56″</td>
+        <td><a href="https://www.the-blueprints.com/vectordrawings/show/17886/mazda_rx-8/">46″</a> at 67°</td>
+        <td>23″ at 80°, rear hinge</td>
+      </tr>
+      <tr>
+        <th scope="row"><a data-model="tacoma">Tacoma</a></th>
+        <td>59″</td>
+        <td>42″ at 70°</td>
+        <td>34″ at 70°, front hinge</td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    The <a data-model="rx8">RX-8</a> rear door opens only when the front door is open. The simulation treats its
+    <a
+      href="https://www.mazda.com/content/dam/mazda/corporate/mazda-com/en/pdf/innovation/monozukuri/technology/tech-review/2003/2003_no011.pdf"
+      >tilted rear hinges</a
+    >
+    as vertical.
+  </p>
+  <p>
+    Swing checks include the mirrors but not the space a person needs to get in or out.
+    They check one moving door at a time.
+  </p>
+
+  <h2 id="lifts">Lift dimensions and clearances</h2>
+  <p>
+    <b>Double-wide lifts.</b> Both cars share one moving deck. The four approach paths show where
+    ramps would go, not how many are included. Straight-in gaps assume each car follows its lane
+    center through its own door. They do not simulate turning or tire placement.
+    Verify wheelbase, individual and combined loads, balance, locks and installation clearances with
+    the supplier. A clear drawing does not establish a safe load.
+  </p>
+  <p>
+    The <a href="https://assets.bendpak.com/BendPak-HD-9SW-Series-Four-Post-Lift-Installation-Operation-Manual.pdf">BendPak manual</a>
+    shows adjustable inner runways and reduced capacity for short wheelbases. This model uses current
+    product dimensions and estimated lane centers. The manual does not specify lane spacing,
+    and its overall lengths differ from the product pages. The
+    <a href="https://cdn2.hubspot.net/hubfs/128266/Wildfire%20Lifts/Double%20Wide%20Handout.pdf">Wildfire drawing</a>
+    gives 94″ between lane centers (76″ across one pair plus an 18″ center gap) and
+    81″ top-lock clearance, versus 82″ in sales copy. The model uses 81″ and estimates ramp projection
+    from the 48″ ramp length. For Halo, the model uses the
+    <a href="https://cdn.shopify.com/s/files/1/0838/8922/6010/files/Screenshot_2024-09-03_at_11.33.18_AM.png?v=1725381237">runway drawing</a>
+    and the taller listed post height. It treats 76.36″ as under-beam clearance. Confirm revisions before purchase.
+  </p>
+  <p>
+    <b>Auto-fit height</b> leaves a roof gap (1″ by default) below the ceiling and overhead doors.
+    Below full rise, it also allows room to raise the deck to release the locks.
+    The calculated height may not match a lock position or leave enough room for the lower car.
+  </p>
+  <p>
+    <b>Runway length.</b> Both bumpers must fit between the runway ends. Ramps do not count.
+    A car that is too long stays centered with a warning. This check excludes wheel stops, axle loads
+    and safety margins.
+  </p>
+  <p>
+    <b>Lift movement.</b> The outline in plan view is for moving the lift. Clearance checks use the
+    posts, base plates, attached ramps and the full vertical paths of the runways and crossbeams.
+    The step gap is the shortest horizontal distance to any of the four steps. Adjustable runways
+    use the narrowest listed spacing. The car under the lift is checked at the selected height,
+    not through the full descent. Move it out before lowering the lift.
+  </p>
+  <p>
+    <b>Posts and base plates.</b> The post gap is the distance between the inside faces of the posts.
+    The plates can leave less room at floor level. Width runs across the bays and depth along the runways.
+    Plate locations, crossbeam depth and dimensions missing from the manufacturer’s drawings are estimates.
+  </p>
+  <p>
+    <b>Before installation.</b> A lift can fit the space but still need a thicker concrete slab or
+    different anchors. The planner does not check the floor strength or the load rating for your
+    vehicle’s wheelbase. It also leaves out pumps, controls, casters, fasteners and overhead hardware.
+    See the
+    <a href="https://www.bendpak.com/support/downloads/manuals">BendPak manuals</a> and
+    <a href="https://halocarlifts.com/pages/installation-manuals">Halo manuals</a> for installation details.
+  </p>
+  <p>
+    <b>Removable ramps.</b> The parked view shows the gap from the closed door to the lift frame.
+    The preview shows where the ramps extend through the open door. Both check the ramp paths and
+    vehicle overhang. Neither accounts for driving, ramp removal, the threshold or driveway slope.
+    The manufacturer can confirm whether the ramps detach and how much room they need.
+  </p>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Brand</th>
+        <th scope="col">Maximum runway height</th>
+        <th scope="col">Clearance at the highest lock</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row"><a href="https://www.bendpak.com/">BendPak</a></th>
+        <td>Full hydraulic rise.</td>
+        <td>
+          Runway height and drive-under clearance vary with lock adjustment. See
+          <a href="https://www.garageautoequipment.com/v/BendPak/PDF/HD-9%20Series%20Clearance%20Heights.pdf"
+            >tables A and B</a
+          >
+          for the models listed there.
+        </td>
+      </tr>
+      <tr>
+        <th scope="row"><a href="https://wildfirelifts.com/">Wildfire</a></th>
+        <td>
+          Full rise. Exotic Tall uses an estimated 87″ because the listed 78″ rise conflicts with 81″ of lock
+          clearance.
+        </td>
+        <td>
+          Maximum clearance under the runways. Lower hardware can reduce it. The listed opening measures tire
+          clearance, not mirror clearance.
+        </td>
+      </tr>
+      <tr>
+        <th scope="row"><a href="https://halocarlifts.com/">Halo</a></th>
+        <td>
+          Estimated height at the highest lock: the published clearance plus the estimated deck thickness.
+          Maximum lift height is unknown.
+        </td>
+        <td>
+          Parts below the runways may reduce the published clearance. Overhead checks include the extra
+          height needed to release the locks.
+        </td>
+      </tr>
+      <tr>
+        <th scope="row"><a href="https://bilthardusa.com/">BILT HARD</a></th>
+        <td>70.87″ maximum lifting height for both 8,500 lb models, including the WEIZE series.</td>
+        <td>
+          Clearance at the highest lock is unknown. Dimensions combine the current lift footprint with
+          <a
+            href="https://bilthardusa.com/blogs/blogs/safe-efficient-parking-a-deep-dive-into-the-4-post-car-storage-lift"
+            >earlier runway dimensions</a
+          >. The estimated distance between runway centers is 57″.
+        </td>
+      </tr>
+      <tr>
+        <th scope="row"><a href="https://olympic-equipment.com/">Olympic Equipment</a></th>
+        <td>
+          Published lifting range for 4PML-9 and 4PHR-9X. The 4PC-6 deck estimate adds 4″ to the 60″ opening
+          shown in the
+          <a href="https://cdn.shopify.com/s/files/1/0939/2511/4137/files/4PC-6_Manual_003.pdf">manual</a>.
+        </td>
+        <td>
+          The published maximum clearance under the runways limits the estimate. Actual clearance at
+          the highest lock is unknown.
+        </td>
+      </tr>
+    </tbody>
+  </table>
+  <p>
+    For the Olympic 4PML-9, the
+    <a href="https://cdn.shopify.com/s/files/1/0939/2511/4137/files/4PML-9-Manual.pdf">installation manual</a>
+    lists a 201.65″ overall length and 71.57″ maximum rise. The sales page lists 198.48″ and 70″. The model
+    uses the manual dimensions and the narrower 81.85″ sales-page drive-through width. Confirm the revision
+    before relying on the clearances.
+  </p>
+  <p>
+    Halo Narrow and Pro models use an estimated 36″ ramp extension. Halo charts disagree on Pro runway length
+    (170″ or 172.36″) and Pro XL length (190″ or 194.96″). The model uses the longer values. Confirm the
+    revision before ordering.
+  </p>
+  <p>
+    <b>Top lock vs. current height.</b> Full rise is the hydraulic limit, not a storage position.
+    The top lock is the highest mechanical stop. The comparison does not change the selected height.
+    For Wildfire, the estimated runway surface height adds the modeled runway thickness to the
+    published clearance below the runways. Crossbeams can hang lower. A matching height does not
+    confirm that the locks are engaged. Before storage, verify the lock position and release travel
+    for your lift and lower it onto all mechanical locks as directed by the manufacturer.
+  </p>
+  <p>
+    <b>Headroom.</b> The main readings use the selected height and a person
+    6 ft 2 in tall. The floor estimate uses the lowest part of the lift. The first-step estimate
+    compares head height with the underside of the runway, even when the runway is beside the steps.
+    The distance from the runway surface to the lowest part below it (8″) and the
+    extra rise to release the locks (3″) are estimates. At full rise, no extra height is added.
+    A positive gap does not guarantee a safe working distance.
+  </p>
+
+  <h2 id="prices">Lift prices and specifications · USD</h2>
+  <label class="headroomFilter"><input type="checkbox" id="priceFitOnly" checked>Only lifts I fit under (6′2″)</label>
+  <small>Shows lifts with more than 74″ of estimated floor clearance at the highest lock.
+    Excludes unknown clearances. Also filters the model selector.</small>
+  <p>
+    Prices are for equipment only, as of <time datetime="2026-12-27">December 27, 2026</time>.
+    Shipping, tax, installation and accessories may cost extra. Model names link to current prices.
+  </p>
+  <p>
+    <b><a href="https://wildfirelifts.com/">Wildfire offer</a> through
+    <time datetime="2026-12-28">December 28, 2026</time>:</b>
+    Buy a lift and jack together for $500 off plus a free accessory package valued at $598.
+    The table shows lift-only prices. With the $6,695 XLT, the estimated combo price is
+    $7,790 with the <a href="https://wildfirelifts.com/products/wildfire-4500-lb-jack-air-over-hydraulic-bridge-jack">4,500 lb jack</a>
+    or $8,190 with the <a href="https://wildfirelifts.com/products/wildfire-6000lb-bridge-jack-air-over-hydraulic-jack-for-lifts">6,000 lb jack</a>.
+    Call <a href="tel:+17634459143">763&#8209;445&#8209;9143</a> to confirm compatibility and delivered pricing.
+  </p>
+  <p>
+    Headroom uses the lowest top-lock adjustment and the current hardware drop.
+    Full rise is not a storage position. Openings are for drive-through unless marked “tires.”
+    Dimensions use the planner defaults, not edited post sizes. <a href="#lifts">Sources and limits</a>
+  </p>
+  <section class="liftComparison" aria-labelledby="prices">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Model and source</th>
+        <th scope="col">Price</th>
+        <th scope="col">Frame W × L × H<br>Length with ramps</th>
+        <th scope="col">Between posts<br>Opening</th>
+        <th scope="col">Runway L × W<br>Center spacing</th>
+        <th scope="col">Full rise<br>Top lock</th>
+        <th scope="col">At top lock<br>Under lift</th>
+        <th scope="col">6′2″ headroom at top lock<br>Floor / first step</th>
+      </tr>
+    </thead>
+    <tbody id="priceRows"></tbody>
+  </table>
+  </section>
+  <a href="#viewer">Back to the model</a>
+</article>
+<script>
+  // Customization: edit cars, lift models and prices, then fields for room and control defaults.
+  // Dimensions are inches. X runs from panels to steps, Y from garage doors to rear, Z up.
+  const regularCab = {
+    body: 'pickup',
+    wheelRadius: 16,
+    nose: 66,
+    doorLength: 49,
+    mirrorWidth: 96,
+    bedHeight: 57,
+  }
+  const f150 = {
+    ...regularCab,
+    color: '#a2b4c8',
+    width: 79.9,
+    mirrorWidth: 95.7,
+    bedHeight: 56,
+    source: 'https://www.machensfordcapitalcity.net/ford-research/2026-ford-f-150-exterior/',
+    note: 'XL Regular Cab 4×4.',
+  }
+  const ranger = {
+    body: 'pickup',
+    mirrorWidth: 86.7,
+    wheelbase: 128.7,
+    nose: 59,
+    doorLength: 42,
+    rearLength: 35,
+    bedLength: 59.6,
+    note: 'SuperCrew 4×4.',
+  }
+  // The first four vehicles use the original custom bodies. Additional profiles supply their own door data.
+  const cars = [
+    {
+      name: 'CSR 260',
+      length: 129.9,
+      width: 66.3,
+      mirrorWidth: 74,
+      height: 44.9,
+      wheelbase: 2315 / 25.4,
+      wheelRadius: 11.5,
+      color: '#4186cf',
+    },
+    {
+      name: 'MX-5 RF',
+      length: 154.1,
+      width: 68.3,
+      mirrorWidth: 75.5,
+      height: 49,
+      wheelbase: 90.9,
+      wheelRadius: 12.1,
+      color: '#ee5359',
+    },
+    {
+      name: 'RX-8',
+      length: 174.3,
+      width: 69.7,
+      mirrorWidth: 72.7,
+      height: 52.8,
+      wheelbase: 106.4,
+      wheelRadius: 13.2,
+      color: '#ffc543',
+    },
+    {
+      name: 'Tacoma',
+      length: 208.1,
+      width: 74.6,
+      mirrorWidth: 86,
+      height: 70.1,
+      wheelbase: 127.4,
+      wheelRadius: 15.3,
+      color: '#bacad5',
+      cargoField: 'bedHeight',
+    },
+    {
+      id: 'modena',
+      name: 'Ferrari 360 Modena',
+      color: '#e64236',
+      length: 176.3,
+      width: 75.7,
+      mirrorWidth: 86,
+      height: 47.8,
+      wheelbase: 102.4,
+      wheelRadius: 13,
+      nose: 64,
+      doorLength: 50,
+      roofCenter: 0.01,
+      source: 'https://www.ferrari.com/en-EN/auto/360-modena',
+      note: 'Berlinetta, not the Challenge or Spider.',
+    },
+    {
+      id: 'gts308',
+      name: 'Ferrari 308 GTS',
+      color: '#bc3030',
+      length: 166.5,
+      width: 67.7,
+      mirrorWidth: 77,
+      height: 44.1,
+      wheelbase: 92.1,
+      wheelRadius: 12.7,
+      nose: 61,
+      doorLength: 47,
+      roofCenter: 0,
+      source: 'https://www.ferrari.com/en-EN/auto/308-gts',
+      note: 'US bumpers may change the overall length.',
+    },
+    {
+      id: 'z06',
+      name: 'Corvette C8 Z06',
+      color: '#f28a38',
+      length: 184.58,
+      width: 79.71,
+      mirrorWidth: 85.75,
+      height: 48.6,
+      wheelbase: 107,
+      wheelRadius: 13.7,
+      nose: 64,
+      doorLength: 52,
+      roofCenter: 0.025,
+      source:
+        'https://www.chevrolet.com/shopping/configurator/performance/2026/corvette/corvette-z06/compare',
+      note: 'Coupe without optional aerodynamic extensions.',
+    },
+    {
+      id: 'gtb296',
+      name: 'Ferrari 296 GTB',
+      color: '#ffcc39',
+      length: 179.7,
+      width: 77.1,
+      mirrorWidth: 91.1,
+      height: 46.7,
+      wheelbase: 102.4,
+      wheelRadius: 13.5,
+      nose: 63,
+      doorLength: 50,
+      roofCenter: 0.02,
+      source: 'https://www.ferraribeverlyhills.com/new-vehicles/296-gtb',
+      note: 'GTB coupe, not the GTS.',
+    },
+    {
+      id: 'gtb488',
+      name: 'Ferrari 488 GTB',
+      color: '#df3b26',
+      length: 179.8,
+      width: 76.9,
+      mirrorWidth: 89,
+      height: 47.8,
+      wheelbase: 104.3,
+      wheelRadius: 13.5,
+      nose: 65,
+      doorLength: 51,
+      roofCenter: 0.005,
+      source: 'https://www.ferrari.com/en-EN/auto/ferrari-488-gtb',
+      note: 'Standard GTB coupe, not the Spider or Pista.',
+    },
+    {
+      id: 'z3',
+      name: 'BMW Z3 Coupe',
+      color: '#477ccc',
+      length: 158.5,
+      width: 68.5,
+      mirrorWidth: 78,
+      height: 51.4,
+      wheelbase: 96.3,
+      wheelRadius: 12.4,
+      nose: 64,
+      doorLength: 47,
+      roofCenter: -0.16,
+      body: 'hatch',
+      source: 'https://www.auto-data.net/en/bmw-z3-coupe-e36-8-3.0i-231hp-automatic-21248',
+      note: '3.0i coupe, not the roadster or M Coupe.',
+    },
+    {
+      id: 'bronco',
+      name: 'Ford Bronco 4-door',
+      color: '#578776',
+      length: 189.4,
+      width: 75.9,
+      mirrorWidth: 86.3,
+      height: 73,
+      wheelbase: 116.1,
+      wheelRadius: 16,
+      nose: 56,
+      doorLength: 43,
+      rearLength: 35,
+      body: 'suv',
+      source: 'https://www.edmunds.com/ford/bronco/2026/features-specs/',
+      note: 'Big Bend 4-door 4×4. Tires, roof and spare wheel can change the dimensions.',
+    },
+    {
+      ...f150,
+      id: 'f150',
+      name: 'Ford F-150 Regular Cab 6.5 ft',
+      length: 209.4,
+      height: 76.9,
+      wheelbase: 122.8,
+      bedLength: 78.9,
+    },
+    {
+      ...f150,
+      id: 'longF150',
+      name: 'Ford F-150 Regular Cab 8 ft',
+      length: 228.1,
+      height: 76.7,
+      wheelbase: 141.5,
+      bedLength: 97.6,
+    },
+    {
+      ...regularCab,
+      id: 'silveradoStd',
+      name: 'Chevrolet Silverado 1500 6.6 ft',
+      color: '#ab5353',
+      length: 210.94,
+      width: 81.14,
+      height: 75.85,
+      wheelbase: 126.5,
+      bedLength: 79.4,
+      source: 'https://www.jdpower.com/cars/2025/chevrolet/silverado-1500/4wd-reg-cab-126-work-truck/specs',
+      note: 'WT Regular Cab 4×4. Standard bed. Mirror width is an estimate.',
+    },
+    {
+      ...regularCab,
+      id: 'silveradoLong',
+      name: 'Chevrolet Silverado 1500 8 ft',
+      color: '#ab5353',
+      length: 229.7,
+      width: 81.14,
+      height: 75.59,
+      wheelbase: 139.6,
+      bedLength: 98.2,
+      source: 'https://www.jdpower.com/cars/2025/chevrolet/silverado-1500/4wd-reg-cab-140-work-truck/specs',
+      note: 'WT Regular Cab 4×4. Long bed. Mirror width is an estimate.',
+    },
+    {
+      ...ranger,
+      id: 'ranger',
+      name: 'Ford Ranger SuperCrew',
+      color: '#719ca9',
+      length: 210.6,
+      width: 75.5,
+      height: 74.4,
+      wheelRadius: 15,
+      bedHeight: 55,
+      source: 'https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2025/specs/2025_Ford_Ranger_Technical_Specifications.pdf',
+    },
+    {
+      ...ranger,
+      id: 'raptor',
+      name: 'Ford Ranger Raptor',
+      color: '#cc6537',
+      length: 210.9,
+      width: 79.8,
+      height: 75.9,
+      wheelRadius: 16.5,
+      bedHeight: 57,
+      source: 'https://www.fromtheroad.ford.com/content/dam/fordmediasite/us/en/library/2025/specs/2025_Ford_Ranger_Raptor_Technical_Specifications.pdf',
+    },
+    {
+      id: 'rivian',
+      name: 'Rivian R2',
+      color: '#8a9b75',
+      length: 185.9,
+      width: 78.1,
+      mirrorWidth: 84.7,
+      height: 66.9,
+      wheelbase: 115.6,
+      wheelRadius: 15,
+      nose: 52,
+      doorLength: 42,
+      rearLength: 35,
+      body: 'suv',
+      source: 'https://www.edmunds.com/rivian/r2/2027/performance/features-specs/',
+      note: 'Performance SUV.',
+    },
+    {
+      id: 'terra',
+      name: 'Scout Terra',
+      color: '#b27752',
+      length: 229.2,
+      width: 79.9,
+      mirrorWidth: 91.6,
+      height: 77.7,
+      wheelbase: 148.6,
+      wheelRadius: 17.5,
+      nose: 62,
+      doorLength: 44,
+      rearLength: 39,
+      body: 'pickup',
+      bedLength: 66,
+      bedHeight: 58,
+      source: 'https://support.scoutmotors.com/en/articles/10040554-what-exterior-dimensions-will-scout-vehicles-have',
+      note: 'Preliminary dimensions. Height includes the antenna.',
+    },
+    {
+      id: 'slate',
+      name: 'Slate Truck',
+      color: '#969a9d',
+      length: 174.6,
+      width: 70.6,
+      mirrorWidth: 78.1,
+      height: 68,
+      wheelbase: 108.9,
+      wheelRadius: 14.75,
+      nose: 51,
+      doorLength: 47,
+      body: 'pickup',
+      bedLength: 60.5,
+      bedHeight: 50,
+      source: 'https://www.slate.auto/api/contentful/download?entryId=4tqIGKSQCSwF19frN2YfGE',
+      note: 'Two-door pickup without the SUV conversion.',
+    },
+    {
+      id: 'g550',
+      name: 'Mercedes-Benz G 550',
+      color: '#77808d',
+      length: 190,
+      width: 76,
+      mirrorWidth: 86.1,
+      height: 77.7,
+      wheelbase: 113.8,
+      wheelRadius: 15.7,
+      nose: 61,
+      doorLength: 42,
+      rearLength: 36,
+      body: 'suv',
+      coveredSpare: true,
+      source: 'https://www.edmunds.com/mercedes-benz/g-class/2026/st-402066656/features-specs/',
+      note: 'G-Class SUV. Includes the rear spare, not a brush guard. Width with mirrors: 86.1″.',
+    },
+  ]
+  const optionalCars = cars.filter((car) => car.id)
+  const pickups = optionalCars.filter((car) => car.body === 'pickup')
+  for (const car of pickups) car.cargoField = car.id + 'BedHeight'
+
+  // Lift catalog. Price keys match the model names produced by each manufacturer helper.
+  let models = []
+  function bend(name, sku, width, frame, total, height, inside, drive, length, spacing, min, max) {
+    const capacity = name.startsWith('HD-7') ? 7000 : 9000
+    const url = `https://www.bendpak.com/car-lifts/four-post-lifts/${name.toLowerCase()}-four-post-lift-${capacity}-lbs-capacity-${sku}-bendpak`
+    const standardLock = { low: 71, high: 72.8, clearance: 66 }
+    const tallLock = { low: 83, high: 84.8, clearance: 78 }
+    const lockChart = {
+      'HD-9ST': standardLock,
+      'HD-9': standardLock,
+      'HD-9XL': standardLock,
+      'HD-9STX': tallLock,
+      'HD-9XW': tallLock,
+      'HD-7P': tallLock,
+      'HD-7W': tallLock,
+    }[name]
+    models.push({
+      name: 'BendPak ' + name,
+      url,
+      width,
+      frame,
+      total,
+      height,
+      inside,
+      drive,
+      length,
+      spacing,
+      min,
+      max,
+      track: 19,
+      posts: {
+        postWidth: (width - inside) / 2,
+        postDepth: 6,
+        plateWidth: 10,
+        plateDepth: 12,
+        source:
+          'Post width comes from the overall width and the gap between posts. Post depth and plate sizes are estimates based on BendPak drawings.',
+      },
+      lockChart,
+    })
+  }
+  // Width, frame length, length with ramps, post height, inside width, drive-through,
+  // runway length, runway centers, lowered height and max lifting height (inches).
+  bend('HD-9ST', 5175860, 100.25, 174, 200, 88, 89.75, 76.5, 164, 56.5, 4.5, 74.5)
+  bend('HD-9STX', 5175862, 100.25, 198, 224, 100, 89.75, 76.5, 188, 56.5, 5, 86.5)
+  bend('HD-9', 5175861, 110.25, 174, 200.5, 88, 100.25, 86.5, 158.25, 56.75, 5, 75)
+  bend('HD-9XL', 5175859, 110.25, 198, 224.5, 88, 100.25, 86.65, 182.25, 56.75, 5, 75)
+  bend('HD-9XW', 5175863, 110.25, 198, 224.5, 100.25, 100.25, 86.5, 182.25, 56.75, 5, 87)
+  bend('HD-9EWT', 5175607, 117, 198, 224.5, 100, 107, 93.25, 182.25, 57.75, 4.75, 87)
+  bend('HD-7P', 5175510, 100.25, 174, 200.5, 100, 90.25, 76.5, 158.25, 56.5, 5, 85.75)
+  bend('HD-7W', 5175120, 110.25, 174, 200.5, 100, 100.25, 86.5, 158.25, 56.75, 5, 86.5)
+  function wildfire(name, path, frame, total, height, drive, length, max, lock) {
+    const standard = name === 'Standard',
+      exotic = name.startsWith('Exotic')
+    models.push({
+      name: 'Wildfire ' + name,
+      tireOpening: true,
+      url: 'https://wildfirelifts.com/products/wildfire-' + path,
+      width: standard ? 114 : 121,
+      posts: {
+        postWidth: 5,
+        postDepth: 5,
+        plateWidth: 12,
+        plateDepth: 12,
+        source: 'Wildfire lists 5″ square steel posts. Plate dimensions are estimates.',
+      },
+      inside: standard ? 97 : 103.5,
+      frame,
+      total,
+      height,
+      drive,
+      length,
+      spacing: exotic ? 61 : 57,
+      track: exotic ? 23 : 19,
+      min: 5,
+      max,
+      lock,
+      lockUnderRunways: true,
+    })
+  }
+  wildfire('Standard', 'standard-lift-9000-lbs-4-post-lift', 182, 213, 92, 87, 170, 78, 72)
+  wildfire('XLT', '9000-xlt-heavy-duty-4-post-car-lift-for-garage', 203, 234, 102, 93.5, 190, 88, 82)
+  wildfire('Exotic', '9000-exotic-lift-high-quality-car-storage-lift', 182, 226, 92, 93.5, 170, 78, 72)
+  wildfire(
+    'Exotic Tall',
+    '9000-exotic-tall-heavy-duty-lift-for-exotic-cars',
+    182,
+    226,
+    102,
+    93,
+    170,
+    null,
+    81,
+  )
+  function halo(name, path, width, frame, total, height, drive, upperDrive, length, track, gap, lock) {
+    const post = name.startsWith('Pro') ? 5 : 4.75
+    models.push({
+      name: 'Halo ' + name,
+      url: 'https://halocarlifts.com/products/' + path,
+      width,
+      frame,
+      total: total ?? frame + 36,
+      estimatedRamp: total == null,
+      height,
+      drive,
+      upperDrive,
+      inside: drive,
+      posts: {
+        postWidth: post,
+        postDepth: post,
+        plateWidth: 12,
+        plateDepth: 12,
+        plateThickness: 0.625,
+        source:
+          'Halo plate sizes may vary by revision. The estimated post gap uses the lower drive-through width.',
+      },
+      length,
+      track,
+      spacing: gap + track,
+      min: 4,
+      lock,
+      halo: true,
+    })
+  }
+  const haloKit =
+    '9-000-lb-capacity-4-post-car-lift-car-hoist-includes-steel-ramps-caster-kit-and-drip-trays-hl9k-'
+  halo('Standard', 'halo-' + haloKit + 'st', 106.7, 175.2, 203.3, 85.6, 93, 82, 165.5, 18.9, 38.3, 70)
+  halo(
+    'Narrow',
+    'halo-lifts-4-post-car-lift-narrow-9-000-lbs-capacity',
+    104.72,
+    164.96,
+    null,
+    85.6,
+    91,
+    80.39,
+    160.24,
+    18.11,
+    38.3,
+    70,
+  )
+  halo('XL', 'halo-lifts-' + haloKit + 'xl', 112, 189.9, 219.2, 93.5, 99.6, 88.7, 180.25, 18.9, 38.3, 78)
+  halo('Pro', 'pro-model-hl10k-pro', 115.75, 183.75, null, 93, 99, 85.88, 172.36, 23, 38, 72)
+  halo(
+    'Pro XL',
+    'halo-lifts-pro-extra-large-model-4-post-car-lift-car-hoist-includes-aluminum-ramps-caster-kit-3-drip-trays-and-1-rolling-jack-tray-hl10k-proxl',
+    120.75,
+    206.35,
+    null,
+    102.83,
+    104,
+    90.77,
+    194.96,
+    23,
+    38,
+    82,
+  )
+  halo(
+    'Pro Tall',
+    'halo-lifts-pro-tall-4-post-car-lift-10-000-lbs-capacity',
+    115.75,
+    183.75,
+    null,
+    93,
+    99,
+    null,
+    172.36,
+    23,
+    38,
+    81.5,
+  )
+  const bilt = {
+    width: 106.22,
+    posts: {
+      postWidth: 4.75,
+      postDepth: 4.75,
+      plateWidth: 11,
+      plateDepth: 11,
+      source:
+        'Post and plate sizes are estimates. The post gap uses the drive-through width from BILT HARD.',
+    },
+    inside: 93.07,
+    drive: 93.07,
+    frame: 178.54,
+    total: 208.28,
+    height: 84.96,
+    length: 165.35,
+    track: 18.7,
+    spacing: 57,
+    min: 4.76,
+    max: 70.87,
+    note: '8,500 lb capacity. Runway spacing is an estimate.',
+  }
+  models.push(
+    {
+      ...bilt,
+      name: 'BILT HARD PLA-1030BH',
+      url: 'https://bilthardusa.com/products/8500lbs-4-post-car-lift-with-caster-kits-auto-car-storage-lift-for-home-parking-garage',
+    },
+    {
+      ...bilt,
+      name: 'BILT HARD WEIZE PLA-1030',
+      url: 'https://bilthardusa.com/products/weize-series-8-500-lbs-4-post-car-lift-with-caster-kits-durable-auto-storage-parking-lift-for-home-garage',
+    },
+  )
+  function olympic(
+    name,
+    path,
+    width,
+    frame,
+    total,
+    height,
+    inside,
+    drive,
+    length,
+    track,
+    spacing,
+    min,
+    max,
+    underMax,
+    note,
+  ) {
+    models.push({
+      name: 'Olympic ' + name,
+      url: 'https://olympic-equipment.com/products/olympic-' + path,
+      width,
+      posts: {
+        postWidth: name === '4PC-6' ? 3.25 : 4,
+        postDepth: name === '4PC-6' ? 6 : 6.5,
+        plateWidth: name === '4PC-6' ? 8 : 12,
+        plateDepth: name === '4PC-6' ? 12 : 13,
+        source:
+          name === '4PHR-9X'
+            ? 'Post and plate estimates come from a different lift, the Olympic 4PML-9.'
+            : 'Post and plate sizes are estimates based on the drawing in the Olympic manual.',
+      },
+      frame,
+      total,
+      height,
+      inside,
+      drive,
+      length,
+      track,
+      spacing,
+      min,
+      max,
+      underMax,
+      note,
+    })
+  }
+  olympic(
+    '4PC-6',
+    '4pc-6-little-buddy-6000-lb-compact-4-post-car-lift',
+    96.57,
+    154.76,
+    173.4,
+    74.8,
+    87.6,
+    76.77,
+    145,
+    16.7,
+    55.3,
+    4,
+    64,
+    60,
+    'Little Buddy · 6,000 lb · Estimated 4″ runway thickness and 64″ rise.',
+  )
+  olympic(
+    '4PML-9',
+    '4pml-9-9000-lb-portable-car-lift',
+    107.76,
+    174,
+    201.65,
+    89.8,
+    94.45,
+    81.85,
+    163.78,
+    19.3,
+    57.6,
+    4.2,
+    71.57,
+    70,
+    '9,000 lb capacity. The manual and sales page list different dimensions.',
+  )
+  olympic(
+    '4PHR-9X',
+    '4phr-9x-9000-lb-high-rise-car-storage-lift',
+    112,
+    191.3,
+    218.9,
+    98.54,
+    98.7,
+    87.67,
+    181,
+    18.9,
+    57.5,
+    4.35,
+    82.3,
+    78.74,
+    'High-rise · 9,000 lb',
+  )
+  for (const [code, sku, extended, tall] of [
+    ['HD-9SW', 5175023, false, false], ['HD-9SWX', 5175024, false, true],
+    ['HD-9SW-E', 5175578, true, false], ['HD-9SWX-E', 5175815, true, true],
+  ]) {
+    models.push({
+      name: 'BendPak ' + code,
+      url: `https://www.bendpak.com/car-lifts/four-post-lifts/${code.toLowerCase()}-four-post-lift-9000-lbs-capacity-${sku}-bendpak`,
+      width: extended ? 248 : 202, inside: extended ? 238 : 192, drive: 81,
+      frame: tall ? 198 : 174, total: tall ? 242.5 : 218.5, height: tall ? 102 : 90,
+      max: tall ? 89 : 77, min: 7, length: tall ? 188 : 164, track: 19, spacing: 56.25,
+      laneCenters: extended ? 142 : 96, estimatedCenters: true, capacity: 9000, combinedRating: true,
+      posts: { postWidth: 5, postDepth: 6, plateWidth: 10, plateDepth: 12,
+        source: 'Post and base dimensions are estimates. Verify the adjustable inner runways and lane centers.' },
+      note: '81″ opening per lane. Top lock unverified. Short wheelbases reduce rated capacity.',
+    })
+  }
+  models.push({
+    name: 'Wildfire WF10000DW',
+    url: 'https://wildfirelifts.com/products/wildfire-10000-double-wide-heavy-duty-car-lift',
+    width: 213, inside: 196, drive: 196, upperDrive: 192, frame: 203.5, total: 251.5,
+    estimatedRamp: true, height: 100, length: 190, track: 19, spacing: 57, laneCenters: 94,
+    min: 7, lock: 81, lockUnderRunways: true, lockOnly: true, capacity: 10000,
+    posts: { postWidth: 5, postDepth: 5, plateWidth: 12, plateDepth: 12,
+      source: 'Post and base sizes estimated from the Wildfire double-wide handout.' },
+    note: 'One set of 48″ ramps included. Published top-lock clearances differ by 1″.',
+  }, {
+    name: 'Halo Pro Double Wide',
+    url: 'https://halocarlifts.com/products/pro-model-double-wide',
+    width: 212.6, inside: 196.06, drive: 196.06, frame: 203.35, total: 236.26,
+    height: 104.09, length: 191.14, track: 19.06, spacing: 57.99, laneCenters: 96.18,
+    min: 3.94, lock: 76.36, halo: true, capacity: 10000,
+    posts: { postWidth: 4.72, postDepth: 4.72, plateWidth: 11.81, plateDepth: 11.81,
+      source: 'Halo drawing: 11.81″ plates. Post size and inside gap are estimates.' },
+    note: 'The drawing and sales table differ. Verify top-lock clearance and post height.',
+  })
+  const prices = {
+    'BendPak HD-9SW': [10580, 11495],
+    'BendPak HD-9SWX': [11590, 12595],
+    'BendPak HD-9SW-E': [13395],
+    'BendPak HD-9SWX-E': [14495],
+    'Wildfire WF10000DW': [12295],
+    'Halo Pro Double Wide': [9695, 10995],
+    'BendPak HD-9ST': [5995],
+    'BendPak HD-9STX': [6295],
+    'BendPak HD-9': [6095],
+    'BendPak HD-9XL': [6295],
+    'BendPak HD-9XW': [6495],
+    'BendPak HD-9EWT': [6795],
+    'BendPak HD-7P': [6595],
+    'BendPak HD-7W': [6695],
+    'Wildfire Standard': [5995],
+    'Wildfire XLT': [6695],
+    'Wildfire Exotic': [7195],
+    'Wildfire Exotic Tall': [7695],
+    'Halo Standard': [3249, 4699],
+    'Halo Narrow': [3449, 4699],
+    'Halo XL': [3749, 4999],
+    'Halo Pro': [4995, 6395],
+    'Halo Pro XL': [5495, 6995],
+    'Halo Pro Tall': [5599, 7695],
+    'BILT HARD PLA-1030BH': [2949.99, 3599.99],
+    'BILT HARD WEIZE PLA-1030': [2949.99, 3999.99],
+    'Olympic 4PC-6': [3046, 4061],
+    'Olympic 4PML-9': [3699, 4932],
+    'Olympic 4PHR-9X': [4265, 5686],
+  }
+
+  const defaultLift = models.find((model) => model.name === 'Wildfire XLT')
+
+  const floorSpots = [
+    { id: 'rearCar', label: 'Back wall', x: 117, y: 247.25, turn: 1, color: '#83ecff' },
+    { id: 'panelCar', label: 'Panel bay', x: 61, y: 84.75, turn: 0, color: '#ffca75' },
+    { id: 'stepsCar', label: 'Steps bay', x: 185.25, y: 97, turn: 0, color: '#75ff99' },
+  ]
+  // Each field is [input ID, label, default, optional minimum, optional maximum].
+  const fields = {
+    wideFields: [
+      ['wideShift', 'Offset from door midpoint', 0, -600],
+      ['laneCenters', 'Lane centers apart', 94, 1, 300],
+    ],
+    postFields: [
+      ['postWidth', 'Post width', 0, 1, 24],
+      ['postDepth', 'Post depth', 0, 1, 24],
+      ['postHeight', 'Post height', 0, 12, 240],
+      ['postGap', 'Gap between posts', 0, 24, 300],
+      ['plateWidth', 'Base plate width', 0, 1, 36],
+      ['plateDepth', 'Base plate depth', 0, 1, 36],
+      ['plateThickness', 'Plate thickness', 0, 0.1, 3],
+    ],
+    leaves: [
+      ...optionalCars.flatMap(({ id, name, nose, doorLength, rearLength }) => [
+        [id + 'Nose', name + ' nose to hinge', nose, 1, 100],
+        [id + 'Length', name + (rearLength ? ' front door length' : ' door length'), doorLength, 1, 70],
+        [id + 'Angle', name + (rearLength ? ' front angle (°)' : ' opening angle (°)'), 65, 1, 90],
+        ...(rearLength
+          ? [
+              [id + 'RearLength', name + ' rear door length', rearLength, 1, 60],
+              [id + 'RearAngle', name + ' rear angle (°)', 65, 1, 90],
+            ]
+          : []),
+      ]),
+      ['mxLength', 'MX-5 door length', 49, 1, 65],
+      ['mxNose', 'MX-5 nose to hinge', 56, 35, 75],
+      ['mxAngle', 'MX-5 opening angle (°)', 70, 1, 90],
+      ['rxLength', 'RX-8 front door length', 46, 1, 60],
+      ['rearLength', 'RX-8 rear door length', 23, 1, 35],
+      ['rxNose', 'RX-8 nose to hinge', 56, 35, 75],
+      ['rxAngle', 'RX-8 front angle (°)', 67, 1, 90],
+      ['rearAngle', 'RX-8 rear angle (°)', 80, 1, 90],
+      ['truckLength', 'Tacoma front door length', 42, 1, 60],
+      ['truckRearLength', 'Tacoma rear door length', 34, 1, 55],
+      ['truckNose', 'Tacoma nose to hinge', 59, 35, 80],
+      ['truckAngle', 'Tacoma front angle (°)', 70, 1, 90],
+      ['truckRearAngle', 'Tacoma rear angle (°)', 70, 1, 90],
+    ],
+    motorcycle: [
+      ['frameGap', 'Gap from lift frame', 12],
+      ['bikeGap', 'Bumper gap', 12],
+      ['bikeShift', 'Offset (+ to car’s right)', 0, -600],
+      ['mx', 'Panel wall to center', 192],
+      ['my', 'Garage doors to center', 244],
+      ['ml', 'Parking length', 84, 81],
+      ['mw', 'Parking width', 34, 28],
+    ],
+    mirrors: cars.map((car, i) => ['mirror' + i, car.name, car.mirrorWidth, car.width]),
+    furniture: [
+      ['tableX', 'Table X offset', 0, -600],
+      ['tableY', 'Table Y offset', 0, -600],
+      ['toolboxX', 'Toolbox X offset', 0, -600],
+      ['toolboxY', 'Toolbox Y offset', 0, -600],
+    ],
+    carPosition: [
+      ['park', 'Offset from bay center', 0, -600],
+      ['parkY', 'Depth from garage door', 110],
+    ],
+    panels: [
+      ['first', 'Garage door to first hinge', 163],
+      ['pair', 'Width of each door pair', 72, 1],
+      ['pier', 'Gap between pairs', 8],
+      ['clear', 'Space in front of panels', 48, 1],
+    ],
+    miniSplit: [
+      ['acWidth', 'Width along wall', 40, 4],
+      ['acHeight', 'Height', 13, 4],
+      ['acDepth', 'Projection from wall', 10, 1],
+      ['acGap', 'Gap above doors', 16],
+    ],
+    lift: [
+      ['deck', 'Runway height', defaultLift.max, 4, 145.25],
+      ['roofGap', 'Auto-fit roof gap', 1, 0.1],
+      ['start', 'Door to ramp tip', 24, -600],
+      ['shift', 'Side shift (+ to steps)', -14, -600],
+      ['drop', 'Runway top to lowest part', 8],
+      ['rise', 'Extra rise to unlock', 3],
+    ],
+    room: [
+      ['span', 'Panel face to first step', 237, 1],
+      ['D', 'Inside depth', 339, 1],
+      ['H', 'Height to lowest obstacle', 141],
+      ['door', 'Door width', 108],
+      ['doorHeight', 'Door opening height', 96, 1],
+      ['left', 'Panel bay center', 65],
+      ['right', 'Steps bay center', 198],
+      ['rail', 'Height under moving door', 124],
+      ['reach', 'Door travel into garage', 110],
+      ['stepStart', 'Garage doors to steps', 123, 4],
+      ['frontInset', 'Tiled area width', 28],
+    ],
+    allow: [
+      ['cab', 'Cabinet depth', 22],
+      ['recess', 'Alcove depth', 22],
+      ['sinkSetback', 'Sink wall setback', 28],
+      ['stairs', 'How far steps extend', 42],
+      ...cars.map((car, i) => ['h' + i, car.name, car.height]),
+      ['bedHeight', 'Tacoma bed / cargo height', 47, 29],
+      ...pickups.map((car) => [car.cargoField, car.name + ' bed / cargo height', car.bedHeight, 32]),
+    ],
+  }
+
+  // Controls and reference links
+  const $ = (id) => document.getElementById(id),
+    canvas = $('scene'),
+    ctx = canvas.getContext('2d')
+  const modelUrl = (id) => $(id).querySelector('th a').href
+  for (const car of optionalCars) {
+    $('daytona').insertAdjacentHTML(
+      'beforebegin',
+      `<tr id="${car.id}">
+      <th scope="row"><a href="${car.source}">${car.name}</a></th>
+      <td>${car.length}″ × ${car.width}″ × ${car.height}″</td>
+      <td>${car.wheelbase}″ wheelbase. ${car.note}${car.bedLength ? ` Bed length: ${car.bedLength}″.` : ''}</td></tr>`,
+    )
+    document.querySelector('#doors ~ table tbody').insertAdjacentHTML(
+      'beforeend',
+      `<tr>
+      <th scope="row"><a data-model="${car.id}">${car.name}</a></th>
+      <td>${car.nose}″</td><td>${car.doorLength}″ at 65°</td>
+      <td>${car.rearLength ? `${car.rearLength}″ at 65°` : 'None'}</td></tr>`,
+    )
+  }
+  for (const link of document.querySelectorAll('a[data-model]')) link.href = modelUrl(link.dataset.model)
+  for (const link of document.querySelectorAll('a[data-model],#vehicleSpecs a')) {
+    link.target = '_blank'
+    link.rel = 'noopener'
+  }
+  const modelIds = {
+    ...Object.fromEntries(optionalCars.map((car) => [car.name, car.id])),
+    'CSR 260': 'csr',
+    'MX-5 RF': 'mx5',
+    'MX-5': 'mx5',
+    'RX-8': 'rx8',
+    Tacoma: 'tacoma',
+    Daytona: 'daytona',
+  }
+  const modelNames = new RegExp(Object.keys(modelIds).map((name) => name.replaceAll('.', '\\.')).join('|'), 'g')
+  const linkModels = (text) =>
+    text.replace(
+      modelNames,
+      (name) => `<a href="${modelUrl(modelIds[name])}" target="_blank" rel="noopener">${name}</a>`,
+    )
+  for (const { id, label, x, y } of floorSpots) {
+    $('floorCars').insertAdjacentHTML('beforeend',
+      `<label>${label}<select id="${id}"></select></label><div id="${id}Position"></div>`)
+    fields[id + 'Position'] = [[id + 'X', 'X from panel wall', x], [id + 'Y', 'Y from garage doors', y]]
+  }
+  const liftSlots = ['upper', 'lower', 'otherCar'].map($)
+  const wideLanes = [
+    { name: 'Panel side', upper: 'panelUpper', lower: 'panelLower' },
+    { name: 'Steps side', upper: 'stepsUpper', lower: 'stepsLower' },
+  ]
+  const wideSlots = []
+  for (const { name, upper, lower } of wideLanes) {
+    $('wideParking').insertAdjacentHTML('beforeend', `<h2>${name}</h2>`)
+    for (const id of [upper, lower]) {
+      const label = id === upper ? 'On lift' : 'Under lift'
+      $('wideParking').insertAdjacentHTML('beforeend', `<label>${label}<select class="wideVehicle" id="${id}"></select></label>
+        <label>Faces <select id="${id}Facing"><option>Back wall</option><option>Garage doors</option></select></label>
+        <div id="${id}Position"></div>`)
+      fields[id + 'Position'] = [[id + 'Offset', 'Offset from center', 0, -300, 300]]
+      wideSlots.push($(id))
+    }
+  }
+  const floorSlots = floorSpots.map(({ id }) => $(id))
+  let floorMode = false
+  function currentSlots() {
+    if (floorMode) return floorSlots
+    return models[$('model').selectedIndex].laneCenters ? wideSlots : liftSlots
+  }
+  for (const group of [liftSlots, floorSlots, wideSlots]) {
+    group.forEach((slot, i) => {
+      cars.forEach((car) => slot.add(new Option(car.name)))
+      slot.selectedIndex = group === wideSlots ? [0, 2, 1, cars.findIndex((car) => car.id === 'z3')][i] : i
+      slot.dataset.previous = slot.selectedIndex
+    })
+  }
+  const usd = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  })
+  const allModels = models
+  for (const m of allModels) {
+    const [price, regular] = prices[m.name] ?? []
+    const amount = price ? usd.format(price) : 'Not listed'
+    m.priceLabel = amount + (regular ? ' sale' : '')
+    m.option = new Option(`${m.name} · ${amount}`, m.name, m === defaultLift, m === defaultLift)
+    m.regularPrice = regular
+  }
+  const openDoors = new Set()
+  const roomDoors = new Map()
+  const manualDoors = new Set()
+  function setRoomDoor(key, open) {
+    if (key.startsWith('garage')) manualDoors.add(key)
+    roomDoors.get(key).setAttribute('aria-pressed', String(open))
+  }
+  function roomButton(key, label) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = label
+    button.setAttribute('aria-pressed', 'false')
+    button.onclick = () => {
+      setRoomDoor(key, !roomOpen(key))
+      showRoomDoors()
+    }
+    $('roomButtons').append(button)
+    roomDoors.set(key, button)
+  }
+  const roomOpen = (key) => roomDoors.get(key)?.getAttribute('aria-pressed') === 'true'
+  function showRoomDoors() {
+    if ($('walls').selectedIndex === 2) $('walls').selectedIndex = 0
+    draw()
+  }
+  roomButton('house0', 'House entry')
+  roomButton('garage0', 'Garage door by panels')
+  roomButton('garage1', 'Garage door by steps')
+  $('autoDoors').onclick = () => {
+    manualDoors.clear()
+    showRoomDoors()
+  }
+  for (const [key, label] of [
+    ['frontPanel', 'Front panels'],
+    ['backPanel', 'Rear panels'],
+    ['windowCloset', 'Window closet'],
+    ['sinkCloset', 'Sink closet'],
+  ]) {
+    roomButton(key + '0', label + ' · left')
+    roomButton(key + '1', label + ' · right')
+  }
+  for (const open of [true, false]) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = open ? 'Open all' : 'Close all'
+    button.onclick = () => {
+      for (const key of roomDoors.keys()) setRoomDoor(key, open)
+      showRoomDoors()
+    }
+    $('roomButtons').append(button)
+  }
+  const doorButtons = new Map()
+  for (const [id, label, vehicle] of [
+    ['mx', 'MX-5', 1],
+    ['rx', 'RX-8 front', 2],
+    ['rear', 'RX-8 rear', 2],
+    ['truck', 'Tacoma front', 3],
+    ['truckRear', 'Tacoma rear', 3],
+    ...optionalCars.flatMap((car) => [
+      [car.id, car.name, cars.indexOf(car)],
+      ...(car.rearLength ? [[car.id + 'Rear', car.name + ' rear', cars.indexOf(car)]] : []),
+    ]),
+  ]) {
+    for (const side of ['driver', 'passenger']) {
+      const key = id + side,
+        button = document.createElement('button')
+      button.type = 'button'
+      button.textContent = `${label} · ${side}`
+      button.dataset.vehicle = vehicle
+      button.setAttribute('aria-pressed', 'false')
+      button.onclick = () => {
+        if (openDoors.has(key)) {
+          if (id === 'rx') openDoors.delete('rear' + side)
+          openDoors.delete(key)
+        } else {
+          if (id === 'rear') openDoors.add('rx' + side)
+          openDoors.add(key)
+        }
+        updateDoors()
+      }
+      $('doorButtons').append(button)
+      doorButtons.set(key, button)
+    }
+  }
+  function updateDoors() {
+    for (const [key, button] of doorButtons) button.setAttribute('aria-pressed', String(openDoors.has(key)))
+    if (wallOnly) setView('Orbit')
+    else draw()
+  }
+  for (const action of ['Open all', 'Close all']) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = action
+    button.onclick = () => {
+      openDoors.clear()
+      if (action === 'Open all')
+        for (const [key, button] of doorButtons) if (!button.hidden) openDoors.add(key)
+      updateDoors()
+    }
+    $('doorButtons').append(button)
+  }
+  const optionalDoorFields = []
+  for (const [id, list] of Object.entries(fields))
+    for (const [key, label, value, min = 0, max = 600] of list) {
+      $(id).insertAdjacentHTML(
+        'beforeend',
+        `<label><span>${linkModels(label)}</span><input required type="number" step="any" id="${key}" min="${min}" max="${max}" value="${value}"></label>`,
+      )
+      if (id === 'leaves') {
+        const car = optionalCars.find((item) => key.startsWith(item.id))
+        if (car) optionalDoorFields.push({ input: $(key), index: cars.indexOf(car) })
+      }
+    }
+
+  const postOverrides = new Map()
+  function loadPosts() {
+    const model = models[$('model').selectedIndex]
+    if (model.laneCenters) $('laneCenters').value = model.laneCenters
+    const defaults = { postHeight: model.height, postGap: model.inside, plateThickness: 0.5, ...model.posts }
+    const saved = postOverrides.get(model)
+    for (const [id] of fields.postFields) $(id).value = saved?.[id] ?? defaults[id]
+    $('postSource').textContent =
+      model.posts.source + (model.posts.plateThickness ? '' : ' Plate thickness estimated.')
+  }
+  $('resetPosts').onclick = () => {
+    postOverrides.delete(models[$('model').selectedIndex])
+    loadPosts()
+    draw()
+  }
+  // View and selection state
+  const views = {
+    Orbit: [-0.55, 0.33],
+    Plan: [0, Math.PI / 2],
+    'From doors': [0, 0],
+    Side: [Math.PI / 2, 0],
+    'Back wall': [-0.41, 0.38, 'Rear'],
+    'House entry': [-1.16, 0.38, 'Right'],
+    'Electrical panels': [1.16, 0.38, 'Left'],
+    'Garage doors': [Math.PI - 0.41, 0.38, 'Front'],
+  }
+  const view = $('view')
+  for (const name of Object.keys(views)) view.add(new Option(name, name))
+  let [yaw, pitch] = views.Orbit
+  const zoomStep = 1.2
+  let zoom = zoomStep ** 3,
+    fitOrbit = true,
+    boxes = [],
+    plan = null,
+    drag = null
+  const turns = { car: 0, table: 0, toolbox: 0, ...Object.fromEntries(floorSpots.map(({ id, turn }) => [id, turn])) }
+  const moverNames = {
+    lift: 'Lift',
+    car: 'Other car',
+    ...Object.fromEntries(floorSpots.map(({ id, label }) => [id, label])),
+    bike: 'Motorcycle',
+    table: 'Table',
+    toolbox: 'Toolbox',
+  }
+  let wallOnly = null,
+    selected = 'lift',
+    bikeAnchor = 'frame'
+  function setView(name) {
+    view.value = name
+    ;[yaw, pitch, wallOnly = null] = views[name]
+    fitOrbit = name === 'Orbit'
+    zoom = fitOrbit ? zoomStep ** 3 : zoomStep
+    draw()
+  }
+
+  // Lift height and overhead clearance
+  const personHeight = 74
+  const inch = (n) => `${Number(n.toFixed(3))}″`
+  let comparisonDrop
+  function lockClearanceFor(lock, below) {
+    return lock && Math.min(lock.clearance, lock.low - below)
+  }
+  function filterModels() {
+    const select = $('model')
+    const previous = models[select.selectedIndex]
+    const drop = +$('drop').value
+    models = $('fitOnly').checked ? allModels.filter((m) => {
+      const below = Math.max(drop, m.min)
+      return lockClearanceFor(topLock(m, below), below) > personHeight
+    }) : allModels
+    const doubleGroup = document.createElement('optgroup')
+    doubleGroup.label = 'Double-wide · two up, two below'
+    select.replaceChildren()
+    for (const m of models) (m.laneCenters ? doubleGroup : select).append(m.option)
+    if (doubleGroup.childElementCount) select.append(doubleGroup)
+    const next = models.includes(previous) ? previous : models.includes(defaultLift) ? defaultLift : models[0]
+    select.value = next.name
+    if (next !== previous) {
+      autoFit = true
+      loadPosts()
+    }
+    comparisonDrop = undefined
+  }
+  function updateComparison(drop, stepHeight) {
+    if (drop === comparisonDrop) return
+    comparisonDrop = drop
+    const labels = [...document.querySelectorAll('.liftComparison thead th')].map((th) => th.innerText.replaceAll('\n', ' / '))
+    const room = (n) => n < 0 ? `<strong>${inch(-n)} short</strong>` : inch(n)
+    $('priceRows').innerHTML = models.map((m) => {
+      const below = Math.max(drop, m.min)
+      const lock = topLock(m, below)
+      const clearance = lockClearanceFor(lock, below)
+      const height = !lock ? 'Unknown' : (m.lockChart ? '' : 'Est. ') + inch(lock.low) +
+        (lock.low === lock.high ? '' : `–${inch(lock.high)}`)
+      const rise = m.max ? inch(m.max) : m.halo || m.lockOnly ? 'Unknown' : `Est. ${inch(defaultDeck(m, drop))}`
+      const opening = m.halo || m.upperDrive ? `${inch(m.drive)} lower<br>${m.upperDrive == null ? 'Unknown' : inch(m.upperDrive)} upper`
+        : m.laneCenters ? `${inch(m.drive)} per lane`
+        : inch(m.drive) + (m.tireOpening ? ' tires' : '')
+      return `<tr>
+        <th scope="row"><a href="${m.url}" target="_blank" rel="noopener">${m.name}</a>${m.laneCenters ? `<br><small>Double-wide · ${m.capacity.toLocaleString('en-US')} lb ${m.combinedRating ? 'combined' : 'listed'}</small>` : ''}</th>
+        <td>${m.priceLabel}${m.regularPrice ? `<br><small>Regular ${usd.format(m.regularPrice)}</small>` : ''}</td>
+        <td>${inch(m.width)} × ${inch(m.frame)} × ${inch(m.height)}<br>${m.estimatedRamp ? 'Est. ' : ''}${inch(m.total)}</td>
+        <td>${inch(m.inside)}<br>${opening}</td>
+        <td>${inch(m.length)} × ${inch(m.track)}<br>${inch(m.spacing)}${m.laneCenters ? `<br>Lane centers: ${m.estimatedCenters ? 'est. ' : ''}${inch(m.laneCenters)}` : ''}</td>
+        <td>${rise}<br>${height}</td>
+        <td>${lock ? `Est. ${inch(clearance)}` : 'Unknown'}</td>
+        <td>${lock ? `${room(clearance - personHeight)} / ${room(lock.low - m.min - stepHeight - personHeight)}` : 'Unknown'}</td>
+      </tr>`
+    }).join('')
+    for (const cell of $('priceRows').querySelectorAll('td')) cell.dataset.label = labels[cell.cellIndex]
+  }
+
+  function defaultDeck(model, drop) {
+    if (model.lockOnly) return topLock(model, Math.max(model.min, drop)).high
+    return model.halo ? model.lock + Math.max(model.min, drop) : (model.max ?? model.lock + 6)
+  }
+
+  function topLock(model, belowDeck) {
+    if (model.lockChart) return model.lockChart
+    if (model.lock == null) return null
+    const height = model.lock + (model.lockUnderRunways ? model.min : belowDeck)
+    return { low: height, high: height, clearance: model.lock }
+  }
+
+  function fitDeck(model, settings, profile, vehicleHeight, automatic, minimumDeck) {
+    const { H, rail, rise, roofGap, drop } = settings
+    const maxDeck = defaultDeck(model, drop)
+    const upperHeight = Math.max(vehicleHeight, profile.height)
+    const ceilingLimit = H - upperHeight
+    const doorLimit = profile.part ? rail - profile.under : Infinity
+    const deckLimit = Math.min(ceilingLimit, doorLimit)
+    const needsLowering = maxDeck + (model.halo || model.lockOnly ? rise : 0) + roofGap > deckLimit
+    let deck = settings.deck
+    if (automatic) {
+      // Full hydraulic rise needs no further travel. A lower setting must allow release.
+      const limit = deckLimit - roofGap - rise
+      const lowest = Math.max(model.min, minimumDeck)
+      deck = needsLowering ? Math.max(lowest, Math.floor(limit * 1000 + 1e-8) / 1000) : maxDeck
+    }
+    const atTop = deck === maxDeck
+    const travel = atTop && !model.halo && !model.lockOnly ? 0 : rise
+    return {
+      deck,
+      travel,
+      atTop,
+      upperHeight,
+      deckLimit,
+      needsLowering,
+      doorLimits: doorLimit < ceilingLimit,
+    }
+  }
+  let autoFit = true
+  $('autoFit').onclick = () => {
+    autoFit = !autoFit
+    draw()
+  }
+  $('highest').onclick = () => {
+    autoFit = false
+    $('deck').value = defaultDeck(models[$('model').selectedIndex], +$('drop').value)
+    draw()
+  }
+  for (const button of $('upperStops').children) {
+    button.onclick = () => {
+      $('upperOffset').value = button.value
+      draw()
+    }
+  }
+
+  // Read controls, assemble the scene, then report clearances and render.
+  function draw() {
+    $('autoFit').setAttribute('aria-pressed', String(autoFit))
+    const parking = $('bike').value,
+      manual = parking === 'manual',
+      byFrame = parking === 'frame'
+    if (byFrame || parking === 'lower' || parking === 'other') bikeAnchor = parking
+    if (parking === 'off' && selected === 'bike') selected = floorMode ? 'rearCar' : 'lift'
+    const activeSpots = floorMode ? floorSpots : []
+    const slots = currentSlots()
+    const wide = slots === wideSlots
+    $('wideParking').hidden = !wide
+    $('singleParking').hidden = $('otherParking').hidden = $('bay').parentElement.hidden = wide
+    $('shift').parentElement.hidden = wide
+    if (wide && selected === 'car') selected = 'lift'
+    const activeCars = slots.map((slot) => slot.selectedIndex)
+    const [u, l] = activeCars
+    const o = activeCars[wide ? 3 : 2]
+    if (floorMode) for (const slot of floorSlots) moverNames[slot.id] = slot.value
+    const canRotate = Object.hasOwn(turns, selected)
+    $('selection').textContent =
+      `Selected: ${moverNames[selected]}${canRotate ? ` · ${turns[selected] * 90}°` : ''}`
+    $('rotate').disabled = !canRotate
+    $('bikeSettings').hidden = parking === 'off'
+    $('bikeShift').previousElementSibling.textContent = byFrame ? 'Offset (+ toward steps)' : 'Offset (+ to car’s right)'
+    $('bikeGapNote').textContent = manual ? '' :
+      `The gap runs from the ${byFrame ? 'lift frame' : 'front bumper'} to the edge of the green parking area.`
+    for (const input of $('motorcycle').querySelectorAll('input')) {
+      const hidden = (['mx', 'my'].includes(input.id) && !manual) ||
+        (input.id === 'frameGap' && !byFrame) ||
+        (input.id === 'bikeGap' && (manual || byFrame)) ||
+        (input.id === 'bikeShift' && manual)
+      input.parentElement.style.display = hidden ? 'none' : ''
+      input.disabled = hidden || parking === 'off'
+    }
+    for (const { input, index } of optionalDoorFields) {
+      input.disabled = !activeCars.includes(index)
+      input.parentElement.style.display = input.disabled ? 'none' : ''
+    }
+    const inputs = [...document.querySelectorAll('input')]
+    const invalid = inputs.find((el) => !el.closest('[hidden]') && !(autoFit && el.id === 'deck') && !el.validity.valid)
+    $('save').disabled = Boolean(invalid)
+    if (invalid) {
+      $('rotate').disabled = true
+      plan = null
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      $('warnings').textContent = `${invalid.labels[0].textContent.trim()}: enter a number from ${invalid.min} to ${invalid.max}.`
+      $('stats').textContent = ''
+      return
+    }
+    const v = Object.fromEntries(inputs.map((el) => [el.id, +el.value]))
+    const {
+      span,
+      D,
+      H,
+      roofGap,
+      rise,
+      start,
+      shift,
+      door,
+      left,
+      right,
+      rail,
+      reach,
+      drop,
+      cab,
+      recess,
+      stairs,
+      stepStart,
+      frontInset,
+    } = v
+    const W = span + stairs
+    const m = models[$('model').selectedIndex]
+    $('liftPrice').textContent = m.priceLabel + ' · Dec 2026'
+    $('highest').textContent = m.halo || m.lockOnly ? 'Estimated highest lock' : 'Full rise'
+    const { frame, drive, length, spacing, track, min } = m
+    const {
+      postWidth,
+      postDepth,
+      postHeight: height,
+      postGap: inside,
+      plateWidth,
+      plateDepth,
+      plateThickness,
+    } = v
+    const outer = inside + 2 * postWidth
+    const width = Math.max(m.width, outer, plateWidth * 2)
+    const postOffset = (inside + postWidth) / 2
+    const plateOffset = Math.min(postOffset, (width - plateWidth) / 2)
+    const endInset = Math.max(postDepth, plateDepth) / 2
+    const postPitch = frame - 2 * endInset
+    const removable = !floorMode && $('ramps').value !== 'attached',
+      preview = !floorMode && $('ramps').value === 'preview'
+    const ramp = m.total - frame,
+      total = removable ? frame : m.total,
+      half = width / 2
+    const front = removable ? start : start + ramp,
+      toe = removable ? front - ramp : start
+    const bay = $('bay').selectedIndex,
+      centers = [left, right],
+      x = wide ? (left + right) / 2 + v.wideShift : centers[bay] + shift,
+      y = front + frame / 2
+    const laneXs = wide ? [x - v.laneCenters / 2, x + v.laneCenters / 2] : [x]
+    const runwayEdges = laneXs.flatMap((cx) => [-1, 1].map((s) => cx + (s * spacing - track) / 2))
+    const lanes = wide ? wideLanes.map(({ name, upper, lower }, i) => ({
+      name, x: laneXs[i], doorX: centers[i],
+      upper: $(upper).selectedIndex, lower: $(lower).selectedIndex,
+      upperY: y + v[upper + 'Offset'], lowerY: y + v[lower + 'Offset'],
+      upperTurns: $(upper + 'Facing').selectedIndex * 2, lowerTurns: $(lower + 'Facing').selectedIndex * 2,
+    })) : []
+    const overlap = (a, w, b, d) => a < b + d && b < a + w
+    boxes = []
+    const swings = []
+    const issues = []
+    const warnings = []
+    const floorVehicles = []
+    const lowerTurns = $('lowerFacing').selectedIndex * 2
+    const other = centers[1 - bay] + v.park,
+      otherY = v.parkY
+    const otherWidth = turns.car % 2 ? cars[o].length : v['mirror' + o]
+    const otherDepth = turns.car % 2 ? v['mirror' + o] : cars[o].length
+    function prepareLift() {
+      const rampGap = (door - spacing - track) / 2 -
+        (wide ? Math.max(...lanes.map((lane) => Math.abs(lane.x - lane.doorX))) : Math.abs(shift))
+      $('rampInfo').textContent = removable
+        ? `Frame length: ${frame}″. Ramp outside garage: ${Math.max(0, -toe).toFixed(1)}″. Gap to nearest door frame: ${rampGap.toFixed(1)}″. Check that the ramps detach.`
+        : ''
+      const opening = wide && !m.halo && !m.upperDrive ? `Drive-through width: ${drive}″ per lane`
+        : m.halo || m.upperDrive
+        ? `Drive-through width: ${drive}″ below, ${m.upperDrive ? m.upperDrive + '″' : 'unknown'} above`
+        : `${m.tireOpening ? 'Tire opening' : 'Drive-through width'}: ${drive}″`
+      $('spec').innerHTML =
+        `${width}″ wide × ${m.total}″ long with ramps${m.estimatedRamp ? ' (estimated)' : ''}<br>` +
+        `Post height: ${height}″ · Each runway: ${length}″ × ${track}″<br>${opening}<br>` +
+        `${m.lock ? 'Clearance at highest lock: ' + m.lock + '″' : m.max ? 'Maximum runway height: ' + m.max + '″' : 'Maximum height unknown'} · ` +
+        `<a href="${m.url}" target="_blank" rel="noopener">Manufacturer specs</a>${m.halo || m.lockOnly ? '<br>Runway height is an estimate. Maximum lift height is unknown.' : ''}`
+      if (wide) $('spec').insertAdjacentHTML('beforeend',
+        `<br>Double-wide · ${m.capacity.toLocaleString('en-US')} lb ${m.combinedRating ? 'combined' : 'listed'} capacity. Check load distribution and wheelbase.<br>
+        ${v.laneCenters !== m.laneCenters ? 'Edited' : m.estimatedCenters ? 'Estimated' : 'Nominal'} lane centers: ${inch(v.laneCenters)}. Door centers: ${inch(right - left)} apart.`)
+      if (m.note) $('spec').insertAdjacentHTML('beforeend', `<br>${m.note} <a href="#lifts">Limits</a>`)
+      $('spec').insertAdjacentHTML(
+        'beforeend',
+        `<br>Posts: ${inch(postWidth)} × ${inch(postDepth)} · Gap: ${inch(inside)}<br>Base plates: ${inch(plateWidth)} × ${inch(plateDepth)}${postOverrides.has(m) ? ' (edited)' : ' (includes estimates)'}`,
+      )
+      $('postLayout').textContent =
+        `Frame length: ${inch(frame)}. Ramps extend ${inch(ramp)}. Post centers are ${inch(2 * postOffset)} apart across the lift and ${inch(postPitch)} apart front to back. Gap between front and rear posts: ${inch(postPitch - postDepth)}. Width between plates: ${inch(2 * plateOffset - plateWidth)}. Runway centers: ${inch(spacing)} apart.`
+      // Build the upper car at runway level, then raise the same geometry after fitting.
+      const upperTurns = $('upperFacing').selectedIndex * 2
+      const spareLength = length - cars[u].length
+      const upperOffset = (Math.max(0, spareLength) * v.upperOffset) / 200
+      const upperY = y + upperOffset
+      $('upperOffset').disabled = spareLength <= 0
+      if (spareLength <= 0) $('upperOffset').value = 0
+      for (const button of $('upperStops').children) button.disabled = spareLength <= 0
+      const runwayShortfall = `Car is ${inch(-spareLength)} longer than the runways`
+      $('upperGaps').textContent =
+        spareLength < 0
+          ? `${runwayShortfall}. Shown centered.`
+          : `Bumper to runway end: ${inch(spareLength / 2 + upperOffset)} toward the doors, ${inch(spareLength / 2 - upperOffset)} toward the back wall.`
+      $('upperOffset').setAttribute('aria-valuetext', $('upperGaps').textContent)
+      if (wide) {
+        for (const lane of lanes) {
+          const index = boxes.length
+          placeCar(lane.upper, lane.x, lane.upperY, lane.upperTurns, v, swings)
+          lane.profile = doorProfile(boxes.slice(index), centers, door, reach)
+        }
+      } else placeCar(u, x, upperY, upperTurns, v, swings)
+      const upperParts = boxes
+      boxes = []
+      const profile = wide
+        ? lanes.reduce((a, b) => a.under >= b.profile.under ? a : b.profile, lanes[0].profile)
+        : doorProfile(upperParts, centers, door, reach)
+      const vehicleHeight = wide ? Math.max(...lanes.map((lane) => Math.max(lane.profile.height,
+        v['h' + lane.upper], v[cars[lane.upper].cargoField] ?? 0))) : v['h' + u]
+      const fit = fitDeck(m, v, profile, vehicleHeight, autoFit, +$('deck').min)
+      const { deck } = fit
+      if (autoFit) $('deck').value = deck
+      for (const part of [...upperParts, ...swings]) {
+        if (part.points) for (const point of part.points) point[2] += deck
+        else part.z += deck
+      }
+      return { rampGap, spareLength, runwayShortfall, upperY, upperParts, profile, ...fit }
+    }
+    const lift = floorMode ? null : prepareLift()
+    const upperWidth = v['mirror' + u], lowerWidth = v['mirror' + l]
+    for (const [key, button] of doorButtons) {
+      button.hidden = !activeCars.includes(+button.dataset.vehicle)
+      if (button.hidden && openDoors.delete(key)) button.setAttribute('aria-pressed', 'false')
+    }
+    const steel = '#69bfde',
+      amber = '#ffad45'
+    const setback = v.sinkSetback,
+      stepWidth = 44,
+      stepEnd = stepStart + stepWidth
+    buildPerson(W - 16, stepStart - 14)
+    const cabinetEnd = Math.max(103, v.first - 17)
+    const windowStart = 12,
+      windowWidth = 48,
+      closetStart = W + setback - 176,
+      toolboxWidth = 54
+    const toolboxStart = (windowStart + windowWidth + closetStart - toolboxWidth) / 2
+
+    // The same footprints drive collision checks and plan selection.
+    const obstacles = [
+      ['Cabinets', -recess, 9, cab, cabinetEnd - 9, 84],
+      ['Curb', W + frontInset - 28, 0, 28, stepStart, 6],
+      ['Steps', span, stepStart, stairs, stepWidth, 26],
+      ['Sink', W + setback - 22, D - 108, 22, 108, 38],
+    ]
+    buildFixtures(obstacles)
+    const firstStep = boxes.find((part) => part.name === 'Step')
+    updateComparison(drop, firstStep.z + firstStep.h)
+    function placeFurniture(id, cx, cy, width, depth, height) {
+      const name = moverNames[id]
+      const firstPart = boxes.length
+      buildFixtures([[name, cx - width / 2, cy - depth / 2, width, depth, height]])
+      const parts = boxes.slice(firstPart)
+      rotateParts(parts, cx, cy, turns[id])
+      const { a, b, w, d } = parts[0]
+      check(name, cx, cy, w, d)
+      obstacles.push([name, a, b, w, d, height])
+    }
+    const benchWidth = 60
+    placeFurniture('table', W - 12.5 + v.tableX, stepEnd + benchWidth / 2 + v.tableY, 25, benchWidth, 36)
+    placeFurniture(
+      'toolbox',
+      toolboxStart + toolboxWidth / 2 + v.toolboxX,
+      D - 13 + v.toolboxY,
+      toolboxWidth,
+      26,
+      66,
+    )
+    if ($('carts').selectedIndex === 0) {
+      const cartX = W + frontInset - 14
+      for (let i = 0; i < 4; i++) {
+        const cy = stepStart - 12.5 - i * 24
+        const recycling = i < 2,
+          label = (recycling ? 'Recycling' : 'Trash') + ' cart ' + ((i % 2) + 1)
+        const color = recycling ? '#ffca16' : '#536578',
+          lid = recycling ? '#ffdc47' : '#303d4b'
+        box(label, cartX - 13.5, cy - 11.5, 6, 27, 23, 42, color)
+        boxes.at(-1).envelope = true
+        function ring(z, x, y) {
+          return [
+            [-x + 2, -y],
+            [-x, -y + 2],
+            [-x, y - 2],
+            [-x + 2, y],
+            [x - 2, y],
+            [x, y - 2],
+            [x, -y + 2],
+            [x - 2, -y],
+          ].map(([dx, dy]) => [cartX + dx, cy + dy, z])
+        }
+        mesh(label, 'Body', [ring(7, 10, 8.5), ring(35, 12, 10), ring(37, 13, 11), ring(45, 13, 11)], color)
+        mesh(label, 'Lid', [ring(45, 13.5, 11.5), ring(47, 13.5, 11.5), ring(48, 11, 10)], lid)
+        box(label + ' Handle', cartX - 13.5, cy - 5, 41, 2, 10, 3, lid)
+        box(label + ' Grab bar', cartX - 12, cy - 4, 25, 1, 8, 1, '#ccd5df')
+        for (const side of [-1, 1]) {
+          mesh(
+            label,
+            'Wheel',
+            [cy + side * 10 - 1, cy + side * 10 + 1].map((pos) =>
+              Array.from({ length: 16 }, (_, j) => {
+                const t = (j * Math.PI) / 8
+                return [cartX + 9 + 4 * Math.cos(t), pos, 10 + 4 * Math.sin(t)]
+              }),
+            ),
+            '#19222b',
+          )
+          box(label + ' Lid rib', cartX - 9, cy + side * 7, 47.9, 18, 0.8, 0.1, lid)
+        }
+      }
+    }
+    for (const c of centers) {
+      box('DoorSweep', c - door / 2, 0, rail, door, reach, 2, amber, 0.15)
+      for (const sign of [-1, 1]) {
+        const t = c + sign * (door / 2 + 1)
+        box('Track', t - 1, 0, 0, 2, 2, rail, amber, 0.65)
+        box('Track', t - 1, 0, rail, 2, reach, 2, amber, 0.65)
+      }
+    }
+    function buildLift() {
+      const { deck, rampGap } = lift
+      const ends = [front + endInset, front + frame - endInset]
+      if (postOffset + postWidth / 2 > plateOffset + plateWidth / 2 + 1e-6 || plateDepth < postDepth)
+        issues.push('Post extends beyond base plate')
+      if (width > m.width) issues.push('Posts or plates extend beyond the listed lift width')
+      if (inside < spacing + track + (wide ? v.laneCenters : 0)) issues.push('Runways do not fit between the posts')
+      if (wide && v.laneCenters < spacing + track) issues.push('The two inner runways overlap')
+      if (!wide && removable && toe < 0 && rampGap <= 0) issues.push('Loading ramps do not clear the selected door')
+      box('LiftFootprint', x - half, start, 0, width, total, 0.25, steel, 0.13)
+      const firstLiftPart = boxes.length
+      for (const s of [-1, 1]) {
+        for (const end of ends) {
+          box(
+            'Base plate',
+            x + s * plateOffset - plateWidth / 2,
+            end - plateDepth / 2,
+            0,
+            plateWidth,
+            plateDepth,
+            plateThickness,
+            '#448ca8',
+          )
+          box(
+            'Post',
+            x + s * postOffset - postWidth / 2,
+            end - postDepth / 2,
+            plateThickness,
+            postWidth,
+            postDepth,
+            height - plateThickness,
+            steel,
+          )
+        }
+      }
+      for (const edge of runwayEdges) {
+        box('Runway', edge, y - length / 2, deck - min, track, length, min, steel)
+        if (!removable || preview)
+          box('RampZone', edge, toe, 0, track, ramp, min, preview ? amber : steel, preview ? 0.85 : 0.35)
+        if (removable) {
+          for (const [name, a, b, w, d] of obstacles) {
+            if (overlap(edge, track, a, w) && overlap(toe, ramp, b, d))
+              issues.push('Ramp path overlaps the ' + name.toLowerCase())
+          }
+          if (
+            !wide && overlap(edge, track, other - otherWidth / 2, otherWidth) &&
+            overlap(toe, ramp, otherY - otherDepth / 2, otherDepth)
+          )
+            issues.push('Ramp path overlaps the other car')
+        }
+      }
+      for (const end of ends) box('Beam', x - inside / 2, end - 3, deck - drop, inside, 6, drop, steel)
+      return boxes.slice(firstLiftPart).filter((part) => !removable || part.name !== 'RampZone')
+    }
+    const liftParts = floorMode ? [] : buildLift()
+    for (const { id } of activeSpots) {
+      const firstPart = boxes.length
+      placeCar($(id).selectedIndex, v[id + 'X'], v[id + 'Y'], turns[id], v, swings)
+      floorVehicles.push({
+        box: boxes[firstPart],
+        profile: doorProfile(boxes.slice(firstPart), centers, door, reach),
+      })
+    }
+    if (!floorMode) {
+      boxes.push(...lift.upperParts)
+      if (wide) {
+        for (const lane of lanes) placeCar(lane.lower, lane.x, lane.lowerY, lane.lowerTurns, v, swings)
+      } else {
+        placeCar(l, x, y, lowerTurns, v, swings)
+        placeCar(o, other, otherY, turns.car, v, swings)
+      }
+    }
+    const { first, pair, pier, clear } = v
+    const panelDepth = Math.max(clear, pair / 2)
+    const panelWidth = 2 * pair + pier
+    const panelSpace = 'Working space at the panels'
+    $('bike').querySelector('[value="lower"]').text = 'In front of ' + cars[l].name
+    $('bike').querySelector('[value="other"]').text = 'In front of ' + cars[o].name
+    if (parking !== 'off') {
+      const { ml, mw } = v,
+        across = $('orientation').selectedIndex === 0,
+        bw = across ? ml : mw,
+        bd = across ? mw : ml
+      let { mx, my } = v
+      if (byFrame) {
+        mx = x + v.bikeShift
+        my = front + frame + v.frameGap + bd / 2
+      } else if (!manual) {
+        const lane = lanes[parking === 'lower' ? 0 : 1]
+        const [target, cx, cy, facing] = wide ? [lane.lower, lane.x, lane.lowerY, lane.lowerTurns] : parking === 'lower'
+          ? floorMode ? [l, v.panelCarX, v.panelCarY, turns.panelCar] : [l, x, y, lowerTurns]
+          : floorMode ? [o, v.stepsCarX, v.stepsCarY, turns.stepsCar] : [o, other, otherY, turns.car]
+        const gap = cars[target].length / 2 + v.bikeGap + (facing % 2 ? bw : bd) / 2
+        const [dx, dy] = quarterTurn(v.bikeShift, gap, facing)
+        mx = cx + dx
+        my = cy + dy
+      }
+      $('bikePosition').textContent = `Center: ${mx.toFixed(1)}″ from the panel wall and ${my.toFixed(1)}″ from the garage doors. `
+      if (!manual) {
+        $('mx').value = mx.toFixed(3)
+        $('my').value = my.toFixed(3)
+      }
+      buildMotorcycle(mx, my, bw, bd, across)
+      check('Daytona', mx, my, bw, bd)
+      const hits = (a, b, w, d) => overlap(mx - bw / 2, bw, a, w) && overlap(my - bd / 2, bd, b, d)
+      if (removable && runwayEdges.some((edge) => hits(edge, toe, track, ramp)))
+        issues.push('Daytona parking area overlaps the ramp path')
+      for (const { box } of floorVehicles)
+        if (hits(box.a, box.b, box.w, box.d)) issues.push('Daytona parking area overlaps the ' + box.name)
+      if (wide) {
+        for (const lane of lanes) {
+          const w = v['mirror' + lane.lower], d = cars[lane.lower].length
+          if (hits(lane.x - w / 2, lane.lowerY - d / 2, w, d)) issues.push('Daytona parking area overlaps the ' + cars[lane.lower].name)
+        }
+      } else if (!floorMode) {
+        if (hits(x - lowerWidth / 2, y - cars[l].length / 2, lowerWidth, cars[l].length))
+          issues.push('Daytona parking area overlaps the ' + cars[l].name)
+        if (hits(other - otherWidth / 2, otherY - otherDepth / 2, otherWidth, otherDepth))
+          issues.push('Daytona parking area overlaps the ' + cars[o].name)
+      }
+    }
+    function wall(side, length, openings, cursor = 0) {
+      const alongX = side === 'Front' || side === 'Rear'
+      const origin = { Front: -4, Rear: D, Left: -4, Right: W }[side]
+      function piece(name, pos, width, z, height, color = '#bdcbd3') {
+        if (width <= 0 || height <= 0) return
+        const dims = alongX ? [pos, origin, z, width, 4, height] : [origin, pos, z, 4, width, height]
+        box(name, ...dims, color)
+        boxes.at(-1).wall = side
+      }
+      for (const [name, pos, width, sill, height, leaves, color, group] of openings) {
+        if (pos < cursor || pos + width > length || sill >= H || width <= 0) {
+          issues.push(`Check the size and spacing of openings in the ${side.toLowerCase()} wall`)
+          continue
+        }
+        const frame = side + 'Wall'
+        piece(frame, cursor, pos - cursor, 0, H)
+        piece(frame, pos, width, 0, sill)
+        piece(frame, pos, width, sill + height, H - sill - height)
+        const span = width / leaves,
+          top = Math.min(height, H - sill)
+        for (let i = 0; i < leaves; i++) {
+          const at = pos + i * span
+          const seam = Math.min(1, span / 4)
+          if (name === 'OpenGarageDoor') {
+            box('OpenGarageDoor', at, 0, rail, span, reach, 2, color, 0.3)
+            continue
+          }
+          if (!group) {
+            piece('Trim', at, seam, sill, top, '#405768')
+            piece(name, at + seam, span - seam, sill, top, color)
+            continue
+          }
+          const key = group + i,
+            house = group === 'house',
+            far = house || i === 1
+          const hinge = far ? at + span - seam / 2 : at + seam / 2
+          const rotation = roomOpen(key) ? ((far && !house ? 1 : -1) * Math.PI) / 2 : 0
+          const transform = {
+            wall: side,
+            roomKey: key,
+            rotation,
+            edge: alongX ? hinge : house ? W : 0,
+            pivot: alongX ? D : hinge,
+          }
+          piece(name, at + seam / 2, span - seam, sill, top, color)
+          const leaf = Object.assign(boxes.at(-1), transform)
+          if (rotation) swings.push({ ...leaf, name: roomDoors.get(key).textContent })
+          if (top > 38) {
+            const handle = far ? at + 3 : at + span - 5
+            if (alongX) box('ClosetKnob', handle, D - 2, 35, 2, 2, 2, '#243745')
+            else if (house) box('HouseKnob', W - 3, handle, 61, 3, 2.5, 2.5, '#eebc59')
+            else box('PanelKnob', 0, handle, 35, 2, 2, 2, '#243745')
+            Object.assign(boxes.at(-1), transform)
+          }
+        }
+        cursor = pos + width
+      }
+      piece(side + 'Wall', cursor, length - cursor, 0, H)
+    }
+
+    // Wall openings and door geometry
+    const alcoveEnd = cabinetEnd + (recess > 0 ? 4 : 0)
+    box('AlcoveBack', -recess - 4, 0, 0, 4, cabinetEnd, H, '#bdcbd3')
+    boxes.at(-1).wall = 'Left'
+    if (recess > 0) {
+      box('AlcoveReturn', -recess - 4, cabinetEnd, 0, recess + 4, 4, H, '#bdcbd3')
+      boxes.at(-1).wall = 'Left'
+      box('AlcoveFloor', -recess, 0, -1, recess, cabinetEnd, 1, '#395162')
+    }
+    const panelHeight = 85
+    wall(
+      'Left',
+      D,
+      [first, first + pair + pier].map((b, i) => [
+        'PanelDoor',
+        b,
+        pair,
+        0,
+        panelHeight,
+        2,
+        '#ff6096',
+        i ? 'backPanel' : 'frontPanel',
+      ]),
+      alcoveEnd,
+    )
+    const { acWidth, acHeight, acDepth, acGap } = v
+    const acY = first + pair + pier + (pair - acWidth) / 2
+    const acZ = panelHeight + acGap
+    if (acZ + acHeight > H) issues.push('Mini-split extends above the modeled ceiling')
+    if (acY < 0 || acY + acWidth > D) issues.push('Mini-split extends past the panel wall')
+    box('Mini-split', 0, acY, acZ, acDepth, acWidth, acHeight, '#f3f5f6')
+    boxes.at(-1).wall = 'Left'
+    box('Mini-split vent', acDepth - 0.25, acY + 1, acZ + 1, 0.25, acWidth - 2, 2, '#283640')
+    boxes.at(-1).wall = 'Left'
+    const sinkStart = D - 108
+    const hasAlcove = setback > 0 && sinkStart >= stepEnd
+    const tiledX = W + frontInset
+    const rubber = '#394044',
+      metal = '#c5d0d6',
+      brass = '#cc9950'
+    const fitting = (part, path, r, color) => tube('Hose', part, tiledX, 18, path, r, color)
+    fitting(
+      'Wall flange',
+      [
+        [0, 22],
+        [-0.5, 22],
+      ],
+      1.8,
+      metal,
+    )
+    fitting(
+      'Spigot',
+      [
+        [-0.5, 22],
+        [-3, 22],
+        [-4, 21],
+        [-4, 20],
+      ],
+      0.8,
+      brass,
+    )
+    fitting(
+      'Valve stem',
+      [
+        [-2, 22],
+        [-2, 24],
+      ],
+      0.4,
+      metal,
+    )
+    fitting(
+      'Handle',
+      [
+        [-2, 24],
+        [-2, 24.5],
+      ],
+      1.5,
+      '#526778',
+    )
+    fitting(
+      'Coupling',
+      [
+        [-4, 20.5],
+        [-4, 19],
+      ],
+      1,
+      metal,
+    )
+    fitting(
+      'Supply',
+      [
+        [-4, 19],
+        [-4, 15],
+        [-5, 13],
+        [-7.07, 11.5],
+      ],
+      0.5,
+      rubber,
+    )
+    mesh(
+      'Hose',
+      'Coil',
+      Array.from({ length: 121 }, (_, i) => {
+        const t = (i * Math.PI) / 12 + Math.PI / 6
+        return Array.from({ length: 8 }, (_, j) => {
+          const angle = (j * Math.PI) / 4,
+            r = 8 + 0.5 * Math.cos(angle)
+          return [tiledX - 14 + r * Math.cos(t), 14 + r * Math.sin(t), 6.5 + i / 24 + 0.5 * Math.sin(angle)]
+        })
+      }),
+      rubber,
+    )
+    if (frontInset) {
+      box('TiledWall', W + frontInset, 0, 0, 4, stepStart, H, '#bdcbd3')
+      boxes.at(-1).wall = 'Right'
+      box('TiledReturn', W, stepStart, 0, frontInset + 4, 4, H, '#bdcbd3')
+      boxes.at(-1).wall = 'Right'
+      box('TiledFloor', W, 0, -1, frontInset, stepStart, 1, '#395162')
+    }
+    const entryStart = stepStart + 4
+    wall(
+      'Right',
+      hasAlcove ? sinkStart - 4 : D,
+      [['HouseDoor', entryStart, 36, 26, 80, 1, '#54798b', 'house']],
+      frontInset ? entryStart : 0,
+    )
+    if (hasAlcove) {
+      box('SinkAlcoveReturn', W, sinkStart - 4, 0, setback + 4, 4, H, '#bdcbd3')
+      boxes.at(-1).wall = 'Right'
+      box('SinkAlcoveBack', W + setback, sinkStart, 0, 4, 108, H, '#bdcbd3')
+      boxes.at(-1).wall = 'Right'
+      box('SinkAlcoveFloor', W, sinkStart, -1, setback, 108, 1, '#395162')
+    }
+    function entry(name, pos, z, width, height, color, projection = 1) {
+      box(name, W - projection, pos, z, projection, width, height, color)
+      boxes.at(-1).wall = 'Right'
+    }
+    for (const pos of [entryStart - 3, entryStart + 36]) entry('DoorJamb', pos, 26, 3, 80, '#f3eee1')
+    entry('DoorHeader', entryStart - 3, 106, 42, 3, '#f3eee1')
+    entry('Threshold', entryStart, 26, 36, 1, '#d5dce1', 4)
+    const fromDoors = !wallOnly && yaw === 0 && pitch === 0 && $('walls').selectedIndex === 1
+    $('autoDoors').setAttribute('aria-pressed', String(!manualDoors.size))
+    wall(
+      'Front',
+      W + frontInset,
+      centers.map((c, i) => {
+        const key = 'garage' + i
+        if (!manualDoors.has(key))
+          roomDoors.get(key).setAttribute('aria-pressed', String(fromDoors || (preview && (wide || i === bay))))
+        if (!roomOpen(key) && preview && (wide || i === bay) && toe < 0)
+          issues.push('Loading ramps cross the closed garage door')
+        return [
+          roomOpen(key) ? 'OpenGarageDoor' : 'GarageDoor',
+          c - door / 2,
+          door,
+          0,
+          v.doorHeight,
+          1,
+          '#7894aa',
+        ]
+      }),
+      -recess - 4,
+    )
+    const closetHeight = 80, sinkClosetStart = W + setback - 90, sinkClosetWidth = 66
+    wall('Rear', W + setback, [
+      ['Window', windowStart, windowWidth, 44, 66, 2, '#78cde7'],
+      ['ClosetDoor', closetStart, 72, 0, closetHeight, 2, '#819bad', 'windowCloset'],
+      ['ClosetDoor', sinkClosetStart, sinkClosetWidth, 0, closetHeight, 2, '#819bad', 'sinkCloset'],
+    ])
+    const tvWidth = benchWidth - 2, tvHeight = tvWidth * 9 / 16
+    $('tvSize').textContent = `${inch(tvWidth)} wide × ${inch(tvHeight)} high`
+    const tvX = (closetStart + sinkClosetStart + sinkClosetWidth) / 2
+    const tvZ = (closetHeight + H) / 2
+    const tvGap = tvZ - tvHeight / 2 - closetHeight
+    box('TV frame', tvX - tvWidth / 2, D - 2.75, tvZ - tvHeight / 2, tvWidth, 2.75, tvHeight, '#101820')
+    boxes.at(-1).wall = 'Rear'
+    box('TV screen', tvX - tvWidth / 2 + 0.75, D - 3, tvZ - tvHeight / 2 + 0.75, tvWidth - 1.5, 0.25, tvHeight - 1.5, '#203950')
+    boxes.at(-1).wall = 'Rear'
+    if (tvGap < 0) issues.push('TV does not fit between the closet doors and ceiling')
+    $('tvPosition').textContent = `Center: ${inch(tvX - closetStart)} from the left edge of the first door,
+      ${inch(tvZ)} above the floor. ${tvGap < 0 ? 'Overlap' : 'Gap'} above and below: ${inch(Math.abs(tvGap))}.`
+
+    // Access and vehicle clearance checks
+    function showResults(stats) {
+      const alerts = $('warnings')
+      const messages = (warnings.length ? `<div id="fitWarnings">${warnings.join('<br>')}</div>` : '') +
+        (issues.length ? `<strong>${linkModels(issues.join(' · '))}</strong>` : '')
+      if (alerts.innerHTML !== messages) alerts.innerHTML = messages
+      const clearText = floorMode ? 'No conflicts found in this layout.' : 'No conflicts found at the selected height.'
+      $('stats').innerHTML = (messages ? '' : clearText + '<br>') + stats
+      render(W, D, H, o, activeSpots, wide)
+    }
+    const gapText = (n) => {
+      if (n === 0) return 'no clearance'
+      const distance = Math.abs(n) < 0.05 ? 'less than 0.1″' : `${Math.abs(n).toFixed(1)}″`
+      return n < 0 ? `${distance} short` : distance
+    }
+    const gap = (n) => n <= 0 ? `<strong>${gapText(n)}</strong>` : `<b>${gapText(n)}</b>`
+    check(panelSpace, panelDepth / 2, first + panelWidth / 2, panelDepth, panelWidth)
+    if (centers.some((c) => c < door / 2 || c + door / 2 > W) || right - left < door)
+      issues.push('Garage door openings overlap or extend past a wall')
+    if (floorMode) {
+      const stats = []
+      for (const [i, { box: car, profile: roof }] of floorVehicles.entries()) {
+        const { name, a, b, w, d } = car
+        check(name, a + w / 2, b + d / 2, w, d)
+        if (b <= 0) issues.push(name + ' does not clear the closed garage door')
+        if (Math.max(roof.height, car.z + car.h) >= H) issues.push(name + ' does not clear the ceiling')
+        if (roof.part && roof.under >= rail) issues.push(name + ' is in the path of the garage door')
+        stats.push(`${linkModels(name)} · Garage doors: ${gap(b)} · Back wall: ${gap(D - b - d)} · Panel wall: ${gap(a)} · Steps wall: ${gap(W - a - w)}`)
+        for (const { box: otherCar } of floorVehicles.slice(i + 1)) {
+          const clearance = planGap(otherCar, a, b, w, d)
+          if (clearance <= 0) issues.push(`${name} does not clear the ${otherCar.name} with mirrors`)
+          stats.push(`${linkModels(name)} to ${linkModels(otherCar.name)}: ${gap(clearance)}`)
+        }
+      }
+      checkSwings()
+      showResults(stats.join('<br>'))
+      return
+    }
+    const { spareLength, runwayShortfall, upperY, profile, deck, travel, atTop, upperHeight,
+      deckLimit, needsLowering, doorLimits } = lift
+    const doorTop = deck + travel + profile.under
+    const liftTargets = [
+      ...obstacles.filter(([name]) => name !== 'Steps'),
+      [panelSpace, 0, first, panelDepth, panelWidth],
+      ['Mini-split', 0, acY, acDepth, acWidth, acHeight, acZ],
+    ]
+    for (const car of lift.upperParts) {
+      if (car.envelope && car.z + car.h + travel >= acZ && planGap(car, 0, acY, acDepth, acWidth) <= 0)
+        issues.push(`${car.name} may hit the mini-split during lift travel`)
+    }
+    if (!wide) liftTargets.push(['Other car', other - otherWidth / 2, otherY - otherDepth / 2, otherWidth, otherDepth,
+      Math.max(v['h' + o], v[cars[o].cargoField] ?? 0)])
+    for (const part of boxes) {
+      if (part.name === 'Step' || part.name === 'Track' || (part.envelope && (part.name === 'Daytona' || part.name.includes(' cart ')))) {
+        const name = part.name === 'Step' ? 'Steps' : part.name === 'Track' ? 'Garage door track' :
+          part.name === 'Daytona' ? 'Motorcycle parking area' : part.name
+        liftTargets.push([name, part.a, part.b, part.w, part.d, part.h, part.z])
+      }
+    }
+    const liftGaps = new Map()
+    const liftWarnings = new Map()
+    const maxRise = Math.max(deck + travel, defaultDeck(m, drop) + (m.halo || m.lockOnly ? rise : 0))
+    for (const part of liftParts) {
+      const moving = part.name === 'Runway' || part.name === 'Beam'
+      const label = part.name === 'Beam' ? 'Crossbeam' : part.name === 'RampZone' ? 'Ramp' : part.name
+      // Only the height changes during travel, so one vertical interval covers every position.
+      const low = moving ? Math.max(0, Math.min(min, deck) - part.h) : part.z
+      const high = moving ? maxRise : part.z + part.h
+      if (part.a < 0 || part.b < 0 || part.a + part.w > W || part.b + part.d > D)
+        liftWarnings.set(`${label} extends outside the garage`, '')
+      for (const [name, a, b, w, d, h = Infinity, z = 0] of liftTargets) {
+        if (low > z + h || high < z) continue
+        const clearance = planGap(part, a, b, w, d)
+        liftGaps.set(name, Math.min(liftGaps.get(name) ?? Infinity, clearance))
+        if (clearance > 0) continue
+        const warning = `${label} does not clear the ${name.toLowerCase()}`
+        const when = part.z > z + h ? ' when lowered' : part.z + part.h < z ? ' when raised' :
+          moving ? ' at this height' : ''
+        if (!liftWarnings.has(warning) || when === ' at this height') liftWarnings.set(warning, when)
+      }
+    }
+    for (const [warning, when] of liftWarnings) issues.push(warning + when)
+    function check(name, c, m, w, d) {
+      if (c - w / 2 < 0 || c + w / 2 > W || m - d / 2 < 0 || m + d / 2 > D)
+        issues.push(name + ' extends outside the garage')
+      for (const [obj, a, b, ow, od] of obstacles)
+        if (overlap(c - w / 2, w, a, ow) && overlap(m - d / 2, d, b, od))
+          issues.push(name + ' overlaps the ' + obj.toLowerCase())
+    }
+    if (!wide) {
+      if (Math.abs(v.park) + otherWidth / 2 >= door / 2) issues.push('Other car cannot clear its garage door at this position')
+      check('Other car', other, otherY, otherWidth, otherDepth)
+      if (upperY - cars[u].length / 2 <= 0) issues.push(cars[u].name + ' does not clear the closed garage door')
+      if (upperY + cars[u].length / 2 > D) issues.push(cars[u].name + ' extends past the back wall')
+      if (Math.abs(shift) + Math.max(upperWidth, lowerWidth) / 2 >= door / 2)
+        issues.push('At least one car in the lift bay cannot clear the garage door at this position')
+    }
+    const lowerHeight = Math.max(v['h' + l], v[cars[l].cargoField] ?? 0)
+    const belowDeck = Math.max(drop, min)
+    const underside = Math.min(deck - belowDeck, m.underMax ?? Infinity)
+    const bottom = underside - lowerHeight,
+      top = deck + travel + upperHeight
+    const [near, gapSide] = obstacles
+      .map(([name]) => [name, liftGaps.get(name) ?? Infinity])
+      .sort((a, b) => a[1] - b[1])[0]
+    // Tire openings are not measured at mirror height.
+    const upperOpening = m.halo ? m.upperDrive : m.tireOpening ? null : drive
+    const lowerOpening = m.tireOpening ? null : drive
+    if (!m.max && !m.halo && !m.lockOnly) issues.push('Exotic Tall full rise estimated at 87″ — verify travel')
+    if ((m.halo || m.lockOnly) && deck > defaultDeck(m, drop)) issues.push('Runways are above the estimated highest lock')
+    if (
+      deck < min ||
+      (m.max && deck + travel > m.max) ||
+      (!m.halo && !atTop && m.lock && deck - drop > m.lock)
+    )
+      issues.push('Runway height is outside the listed lift range')
+    if (H <= height) issues.push('Lift posts do not clear the ceiling or fixed overhead equipment')
+    if (
+      rail <= height &&
+      liftParts.some(
+        (part) =>
+          part.name === 'Post' &&
+          overlap(part.b, part.d, 0, reach) &&
+          centers.some((center) => overlap(part.a, part.w, center - door / 2, door)),
+      )
+    )
+      issues.push('Lift posts are in the path of a garage door')
+    const lock = topLock(m, belowDeck)
+    // Use the lowest setting for the car below and the highest for overhead clearance.
+    const lockClearance = lockClearanceFor(lock, belowDeck)
+    const adjustable = lock && lock.low !== lock.high
+    const lockLabel = adjustable ? 'Chart minimum under lift' : m.halo ? 'Published clearance under lift' : 'Published gap under runways'
+    const lockDetails = lock
+      ? `${m.lockChart ? 'Runway height' : 'Estimated runway height'}: ${inch(lock.low)}${adjustable ? `–${inch(lock.high)}` : ''} · ${lockLabel}: ${inch(lock.clearance)}` +
+        (lockClearance < lock.clearance ? ` · Estimated clearance under lift: ${inch(lockClearance)}` : '')
+      : 'Height and clearance unknown. Check the lift manual.'
+    if (wide) {
+      const atLock = lock && deck >= lock.low - 1e-8 && deck <= lock.high + 1e-8
+      const rows = [
+        `Headroom (6′2″): floor to lift ${gap(underside - personHeight)} · first step to runway ${gap(deck - min - firstStep.h - personHeight)}`,
+        `${atTop && m.max ? 'Full rise (not a storage lock)' : atLock ? 'Estimated top lock' : 'Runway height (lock unverified)'}: ${inch(deck)} · Under lift: ${gap(underside)}`,
+        `<b>${m.name} top lock</b> · ${lockDetails}`,
+        `Lift to back wall: ${gap(D - start - total)} · Steps: ${gap(liftGaps.get('Steps'))} · Panel working space: ${gap(liftGaps.get(panelSpace))}`,
+        `Lane centers: ${inch(v.laneCenters)} · Door centers: ${inch(right - left)}`,
+      ]
+      const lockRows = []
+      for (const lane of lanes) {
+        const { upper, lower, upperY, lowerY, profile } = lane
+        const car = cars[upper], below = cars[lower]
+        const upperH = Math.max(profile.height, v['h' + upper], v[car.cargoField] ?? 0)
+        const lowerH = Math.max(v['h' + lower], v[below.cargoField] ?? 0)
+        const doorOffset = Math.abs(lane.x - lane.doorX)
+        const rampMargin = (door - spacing - track) / 2 - doorOffset
+        const runwayMargin = (length - car.length) / 2 - Math.abs(upperY - y)
+        const roof = H - deck - travel - upperH
+        const doorRoof = profile.part ? rail - deck - travel - profile.under : Infinity
+        const limit = Math.min(roof, doorRoof)
+        const obstacle = roof < doorRoof ? 'ceiling' : 'moving garage door'
+        const conflicts = []
+        if (rampMargin <= 0) conflicts.push(toe <= 0 ? 'ramps do not clear the doorway' : 'ramp pair is not aligned for straight entry')
+        if (runwayMargin < 0) conflicts.push(`${car.name} overhangs a runway end by ${inch(-runwayMargin)}`)
+        if (limit < roofGap) conflicts.push(`${car.name} has ${gapText(limit)} to the ${obstacle}${travel ? ' during release' : ''}`)
+        if (lowerH >= underside) conflicts.push(`${below.name} does not clear the lift`)
+        if (lock) {
+          const release = Math.min(rise, (m.max ?? Infinity) - lock.high)
+          const available = limit + deck + travel - lock.high
+          if (available < roofGap) conflicts.push(`${car.name} has ${gapText(available)} to the ${obstacle} at the top lock`)
+          else if (available - release < roofGap) conflicts.push(`${car.name} lacks clearance to release the top lock`)
+          if (lowerH >= lockClearance) conflicts.push(`${below.name} does not clear the top lock`)
+          lockRows.push(`${linkModels(below.name)} at top lock: ${gap(lockClearance - lowerH)} above roof or cargo`)
+        }
+        const entry = []
+        for (const [index, cy] of [[upper, upperY], [lower, lowerY]]) {
+          const { name, length: d } = cars[index], w = v['mirror' + index]
+          const a = lane.x - w / 2, b = cy - d / 2
+          check(name, lane.x, cy, w, d)
+          if (planGap({ a, b, w, d }, 0, first, panelDepth, panelWidth) <= 0)
+            conflicts.push(`${name} overlaps panel working space`)
+          const postMargin = (inside - v.laneCenters - w) / 2
+          const opening = index === upper ? m.upperDrive ?? drive : drive
+          const openingMargin = (opening - (m.halo || m.upperDrive ? v.laneCenters : 0) - w) / 2
+          const doorMargin = (door - w) / 2 - doorOffset
+          if (Math.min(postMargin, openingMargin) <= 0) conflicts.push(`${name} may not clear the lift opening with mirrors`)
+          if (doorMargin <= 0) conflicts.push(`${name} cannot enter straight with mirrors out`)
+          if (b <= 0) conflicts.push(`${name} does not clear the closed door`)
+          entry.push(`${linkModels(name)}: door ${gap(doorMargin)}, outer post ${gap(postMargin)}`)
+        }
+        if (conflicts.length) warnings.push(`<b>${lane.name}</b> — ${linkModels(conflicts.join(' · '))}`)
+        rows.push(`<b>${lane.name}</b> · Straight-in ramp gap: ${gap(rampMargin)} · ${entry.join(' · ')}`,
+          `Upper ${linkModels(car.name)}: runway end ${gap(runwayMargin)} · ceiling ${gap(roof)}${profile.part ? ` · garage door ${gap(doorRoof)}` : ''}${travel ? ' (includes release)' : ''}`,
+          `Lower ${linkModels(below.name)}: overhead ${gap(underside - lowerH)}${lock ? ` · at top lock ${gap(lockClearance - lowerH)}` : ''}`)
+      }
+      for (const level of ['upper', 'lower']) {
+        const sideGap = v.laneCenters - lanes.reduce((n, lane) => n + v['mirror' + lane[level]] / 2, 0)
+        if (sideGap <= 0) issues.push(`The ${level} cars do not clear each other with mirrors`)
+        rows.push(`Between ${level} cars with mirrors: ${gap(sideGap)}`)
+      }
+      $('locked').innerHTML = `<h2>Highest mechanical lock</h2>${[lockDetails, ...lockRows].join('<br>')}`
+      checkSwings()
+      showResults(rows.join('<br>'))
+      return
+    }
+    $('locked').innerHTML =
+      `<h2>Highest mechanical lock</h2>${lockDetails}` +
+      (!lock
+        ? (m.underMax ? `<br>Maximum clearance under runways: ${m.underMax}″ (not a lock measurement).` : '')
+        : `<br>Headroom for a 6′2″ person: ${gap(lockClearance - personHeight)}<br>
+        Gap above ${linkModels(cars[l].name)}: ${gap(lockClearance - lowerHeight)}<br>
+        <small>${adjustable ? 'This older chart may not match your lift.' : 'Check the actual lock adjustment.'} <a href="#lifts">How clearance is calculated</a></small>`)
+    const { name: lowerName, length: lowerLength } = cars[l]
+    const lowerConflicts = [],
+      upperConflicts = []
+    if (spareLength < 0) upperConflicts.push(runwayShortfall)
+    if (autoFit && deck + travel + roofGap > deckLimit + 1e-8)
+      upperConflicts.push('the lift cannot go low enough for the requested roof gap')
+    function clearance(conflicts, label, available, required) {
+      const margin = available - required
+      if (margin <= 0) conflicts.push(`${label}: ${gapText(margin)}`)
+    }
+    const riseNote = travel ? ' while unlocking' : ''
+    clearance(upperConflicts, 'ceiling' + riseNote, H, top)
+    if (profile.part) clearance(upperConflicts, 'garage door travel' + riseNote, rail, doorTop)
+    clearance(lowerConflicts, 'space under the lift at this height', underside, lowerHeight)
+    if (lockClearance != null) clearance(lowerConflicts, 'top lock', lockClearance, lowerHeight)
+    function checkWidth(conflicts, mirrorWidth, opening, bodyWidth) {
+      clearance(conflicts, 'between posts with mirrors', inside, mirrorWidth)
+      if (opening != null && opening < inside && mirrorWidth < inside)
+        clearance(conflicts, 'drive-through with mirrors', opening, mirrorWidth)
+      if (m.tireOpening) clearance(conflicts, 'tire opening vs. body', drive, bodyWidth)
+    }
+    checkWidth(upperConflicts, upperWidth, upperOpening, cars[u].width)
+    checkWidth(lowerConflicts, lowerWidth, lowerOpening, cars[l].width)
+    clearance(lowerConflicts, 'closed garage door', y, lowerLength / 2)
+    clearance(lowerConflicts, 'rear wall', D - y, lowerLength / 2)
+    for (const [name, a, b, w, d] of obstacles) {
+      if (overlap(x - lowerWidth / 2, lowerWidth, a, w) && overlap(y - lowerLength / 2, lowerLength, b, d))
+        lowerConflicts.push('overlaps the ' + name.toLowerCase())
+    }
+    if (upperConflicts.length)
+      warnings.push(`${linkModels(cars[u].name)} on lift — ${upperConflicts.join(' · ')}`)
+    if (lowerConflicts.length)
+      warnings.push(`${linkModels(lowerName)} under lift — ${lowerConflicts.join(' · ')}`)
+    function checkSwings() {
+      for (const leaf of swings) {
+        const targets = boxes.filter(
+          (b) =>
+            !b.vehicle &&
+            b.name !== leaf.vehicle &&
+            !(leaf.roomKey && b.wall === leaf.wall) &&
+            !(!floorMode && !wide && leaf.wall === 'Left' && (b.envelope || b.name.startsWith('Daytona'))) &&
+            !['Person6ft2', 'LiftFootprint', 'Tire'].includes(b.name) &&
+            overlap(leaf.z, leaf.h, b.z, b.h),
+        )
+        const steps = Math.ceil((Math.abs(leaf.rotation) * 180) / Math.PI)
+        for (let n = 1; n <= steps; n++) {
+          const test = { ...leaf, rotation: (leaf.rotation * n) / steps }
+          const hit =
+            targets.find((b) => intersects(test, b)) ||
+            swings.find(
+              (b) =>
+                b.vehicle &&
+                b.vehicle !== leaf.vehicle &&
+                overlap(leaf.z, leaf.h, b.z, b.h) &&
+                intersects(test, b),
+            )
+          if (hit) {
+            issues.push(
+              `${leaf.name} hits ${hit.name.replace(/([a-z])([A-Z])/g, '$1 $2')} at about ${Math.round((Math.abs(test.rotation) * 180) / Math.PI)}°`,
+            )
+            break
+          }
+        }
+      }
+    }
+    checkSwings()
+    let lockStatus = 'Lock position unverified'
+    if (lock && deck >= lock.low - 1e-8 && deck <= lock.high + 1e-8) {
+      lockStatus = adjustable ? 'Within top lock range; verify adjustment'
+        : m.lockChart ? 'Matches published top lock height' : 'Matches estimated top lock'
+    }
+    const position = atTop && !m.halo
+      ? `Full rise: ${inch(deck)} (not a storage lock)`
+      : `${autoFit ? 'Auto-fit' : 'Runway height'}: ${inch(deck)}${autoFit && needsLowering ? ` (limited by ${doorLimits ? 'door travel' : 'ceiling'})` : ''} · ${lockStatus}`
+    let lockComparison = `<b>${m.name} top lock</b> · ${lockDetails}`
+    if (lock) {
+      lockComparison += ` · Gap above lower car: ${gap(lockClearance - lowerHeight)}`
+      const releaseTravel = Math.min(rise, (m.max ?? Infinity) - lock.high)
+      const clearanceAtLock = deckLimit - lock.high
+      const overhead = clearanceAtLock - roofGap
+      const limit = doorLimits ? 'garage door' : 'ceiling'
+      if (clearanceAtLock < -1e-8)
+        warnings.push(`At the top lock, the ${cars[u].name} would extend ${inch(-clearanceAtLock)} ${doorLimits ? 'into the garage door’s path' : 'above the ceiling'}.`)
+      else if (overhead < -1e-8)
+        warnings.push(`At the top lock, the ${cars[u].name} would have ${inch(Math.max(0, clearanceAtLock))} of clearance to the ${limit}. The requested gap is ${inch(roofGap)}.`)
+      else if (overhead < releaseTravel - 1e-8)
+        warnings.push(`Raising the ${cars[u].name} ${inch(releaseTravel)} from the top lock would leave less than ${inch(roofGap)} to the ${limit}. Only ${inch(Math.max(0, overhead))} of rise preserves that gap.`)
+    }
+    const stepHeadroom = deck - min - (firstStep.z + firstStep.h + personHeight)
+    showResults(`Headroom (6′2″): floor to lift ${gap(underside - personHeight)} · first step to runway ${gap(stepHeadroom)}<br>
+   ${position} · Estimated height under lift: ${gap(underside)} · Gap above lower car: ${gap(bottom)}<br>
+   ${lockComparison}<br>
+   Upper car${travel ? ' while unlocking' : ''}: overhead gap ${gap(H - top)} · ${profile.part ? `Garage door gap: ${gap(rail - doorTop)} over ${profile.part}` : 'Garage door does not pass over the car'}<br>
+   Mirrors to posts per side: upper car ${gap((inside - upperWidth) / 2)} · lower car ${gap((inside - lowerWidth) / 2)}<br>
+   ${m.tireOpening ? `Tire opening vs. wider car body per side: ${gap((drive - Math.max(cars[u].width, cars[l].width)) / 2)} (mirror clearance unknown)` : `Drive-through gap per side with mirrors: upper car ${upperOpening == null ? 'unknown' : gap((upperOpening - upperWidth) / 2)} · lower car ${gap((lowerOpening - lowerWidth) / 2)}`}<br>
+   Lift to back wall: ${gap(D - start - total)}
+   ${near && near !== 'Steps' ? ` · Lift parts to ${near.toLowerCase()}: ${gap(gapSide)}` : ''}
+   ${liftGaps.has('Steps') ? ` · Lift to steps through full travel: ${gap(liftGaps.get('Steps'))}` : ''}`)
+  }
+  // Scene geometry
+  function planGap(part, a, b, w, d) {
+    const dx = Math.max(a - part.a - part.w, part.a - a - w)
+    const dy = Math.max(b - part.b - part.d, part.b - b - d)
+    const distance = dx > 0 || dy > 0 ? Math.hypot(Math.max(0, dx), Math.max(0, dy)) : Math.max(dx, dy)
+    return Math.abs(distance) < 1e-8 ? 0 : distance
+  }
+
+  function box(name, a, b, z, w, d, h, color, alpha = 1) {
+    boxes.push({ name, a, b, z, w, d, h, color, alpha })
+  }
+
+  function tube(group, label, a, y, path, r, color) {
+    mesh(
+      group,
+      label,
+      path.map(([x, z], i) => {
+        const [x0, z0] = path[Math.max(i - 1, 0)],
+          [x1, z1] = path[Math.min(i + 1, path.length - 1)]
+        const k = r / Math.hypot(x1 - x0, z1 - z0)
+        return Array.from({ length: 12 }, (_, j) => {
+          const t = (j * Math.PI) / 6
+          return [a + x + k * (z1 - z0) * Math.sin(t), y + r * Math.cos(t), z - k * (x1 - x0) * Math.sin(t)]
+        })
+      }),
+      color,
+    )
+  }
+  function mesh(vehicle, part, rings, color) {
+    const n = rings[0].length,
+      cap = Array.from({ length: n }, (_, j) => j)
+    const surfaces = [cap, cap.map((j) => j + n * (rings.length - 1)).reverse()]
+    for (let k = 0; k < rings.length - 1; k++)
+      for (let j = 0; j < n; j++) {
+        const a = k * n + j,
+          next = k * n + ((j + 1) % n)
+        surfaces.push([a, a + n, next + n, next])
+      }
+    boxes.push({ name: vehicle + ' ' + part, points: rings.flat(), surfaces, color, alpha: 1, vehicle })
+  }
+
+  function buildPerson(px, py) {
+    function person(dx, dy, z, w, d, h, color) {
+      const scale = personHeight / 72
+      box('Person6ft2', px + dx - w / 2, py + dy - d / 2, z * scale, w, d, h * scale, color)
+    }
+    for (const s of [-1, 1]) {
+      person(s * 4, -2, 0, 5, 11, 3, '#202730')
+      person(s * 4, 0, 3, 6, 7, 32, '#365270')
+      person(s * 9, 0, 38, 4, 6, 21, '#ff8833')
+      person(s * 9, 0, 33, 3, 4, 5, '#edba93')
+    }
+    person(0, 0, 35, 15, 10, 25, '#ff8833')
+    person(0, 0, 60, 5, 5, 2, '#edba93')
+    person(0, 0, 62, 7, 8, 10, '#edba93')
+  }
+
+  function buildFixtures(obstacles) {
+    for (const [name, a, b, w, d, h] of obstacles) {
+      if (name === 'Cabinets') {
+        for (const pos of [b, b + d - 30]) box('TallCabinet', a, pos, 0, w, 30, h, '#242b34')
+        box('BaseCabinet', a, b + 30, 0, w, d - 60, 35, '#242b34')
+        box('Countertop', a, b + 30, 35, w, d - 60, 2, '#adb5bc')
+        const upper = Math.min(w, 14)
+        box('UpperCabinet', a, b + 30, 59, upper, d - 60, 25, '#303945')
+      } else if (name === 'Toolbox') {
+        box(name, a, b, 0, w, d, h, '#202733')
+        boxes.at(-1).envelope = true
+        box('Toolbox case', a, b + 1.5, 4, w, d - 1.5, h - 4, '#181f29')
+        box('Toolbox lid', a + 1, b + 0.5, 55, w - 2, 1, 10, '#39434e')
+        box('Toolbox latch', a + w / 2 - 2, b, 57, 4, 1, 1.5, '#10151c')
+        for (const dx of [3, w - 8])
+          for (const dy of [3, d - 7]) box('Toolbox caster', a + dx, b + dy, 0, 5, 4, 4, '#111820')
+        for (const [z, size] of [
+          [5, 10],
+          [15, 5],
+          [20, 5],
+          [25, 5],
+          [30, 5],
+          [35, 7],
+          [43, 5],
+          [48, 3],
+          [51, 3],
+        ]) {
+          for (const [dx, width] of z === 35
+            ? [[1, w - 2]]
+            : [
+                [1, 14],
+                [15.5, w - 16.5],
+              ]) {
+            box('Toolbox drawer', a + dx, b + 0.6, z, width, 1, size - 0.35, '#303945')
+            box('Toolbox pull', a + dx + 0.6, b, z + size - 1.4, width - 1.2, 0.7, 0.65, '#667581')
+          }
+        }
+      } else if (name === 'Table') {
+        box('Tabletop', a, b, h - 2, w, d, 2, '#c5854a')
+        for (const dx of [2, w - 5])
+          for (const dy of [2, d - 5]) box('TableLeg', a + dx, b + dy, 0, 3, 3, h - 2, '#854e2e')
+      } else if (name === 'Sink') {
+        box(name, a, b, 0, w, d, h, '#bec9ce')
+        boxes.at(-1).envelope = true
+        const steel = '#bec9ce',
+          rim = '#e4ebed',
+          shadow = '#86969f',
+          chrome = '#738694'
+        // Local coordinates start at the front lip, on the steps end of the sink.
+        function part(label, x, y, z, dx, dy, dz, color = steel) {
+          box('Sink ' + label, a + x, b + y, z, dx, dy, dz, color)
+        }
+        const pipe = (label, y, path, r, color = chrome) => tube('Sink', label, a, b + y, path, r, color)
+        part('Backsplash', w - 1, 0, h - 15, 1, d, 27)
+        part('Front lip', 0, 0, h - 1.5, 1.5, d, 1.5, rim)
+        part('Apron', 1, 27, h - 15, 1, 54, 14)
+        for (const y of [0, 81]) {
+          part('Drainboard', 1, y, h - 1.5, w - 2, 27, 1, steel)
+          for (let j = 3; j < 26; j += 4) part('Rib', 3, y + j, h - 0.5, 16, 0.5, 0.35, rim)
+        }
+        for (const y of [27, 45, 63, 81]) part('Divider', 1, y - 0.35, h - 15, w - 2, 0.7, 14)
+        for (const y of [36, 54, 72]) {
+          part('Basin', 2, y - 9, h - 15, w - 3, 18, 1, shadow)
+          pipe(
+            'Drain',
+            y,
+            [
+              [11, h - 14],
+              [11, h - 13.75],
+            ],
+            1.8,
+            '#43525a',
+          )
+          pipe(
+            'Waste pipe',
+            y,
+            [
+              [11, h - 15],
+              [11, 18],
+              [13, 16],
+              [w, 16],
+            ],
+            1.1,
+            '#dfdfd8',
+          )
+        }
+        for (const y of [29, 79])
+          for (const x of [3, 19])
+            pipe(
+              'Leg',
+              y,
+              [
+                [x, 0],
+                [x, h - 15],
+              ],
+              0.85,
+            )
+        for (const y of [45, 63]) {
+          part('Mixer', 18, y - 4, 45, 2, 8, 1.5, chrome)
+          for (const offset of [-4, 4]) part('Handle', 17, y + offset - 0.5, 45, 4, 1, 2, rim)
+          pipe(
+            'Spout',
+            y,
+            [
+              [18, 46],
+              [18, 50],
+              [17, 51],
+              [10, 51],
+              [9, 50],
+              [9, 49],
+            ],
+            0.45,
+          )
+        }
+        pipe(
+          'Sprayer',
+          45,
+          [
+            [19, 46],
+            [19, 70],
+            [18, 74],
+            [16, 77],
+            [13, 78],
+            [10, 77],
+            [8, 74],
+            [7, 70],
+            [7, 63],
+          ],
+          0.7,
+        )
+        pipe(
+          'Nozzle',
+          45,
+          [
+            [7, 64],
+            [7, 58],
+          ],
+          1,
+          '#283138',
+        )
+        for (const [y, width, base] of [
+          [0, 24, 62],
+          [24, 60, 86],
+          [84, 24, 62],
+        ]) {
+          part('Cabinet', w - 12, y, base, 12, width, 110 - base, '#c9c9c2')
+          const doors = width === 60 ? 3 : 2
+          for (let j = 0; j < doors; j++)
+            for (const z of base === 62 ? [62, 86] : [86]) {
+              const edge = y + (j * width) / doors
+              part('Cabinet door', w - 13, edge + 0.2, z + 0.2, 1, width / doors - 0.4, 23.6, '#f6f5ed')
+              part('Pull', w - 14, edge + (j % 2 ? 1.5 : width / doors - 2), z + 2, 1, 0.5, 4, chrome)
+            }
+        }
+      } else if (name !== 'Steps') box(name, a, b, 0, w, d, h, '#92877d')
+      else
+        for (let i = 0; i < 4; i++) {
+          box('Step', a + (i * w) / 4, b, 0, w / 4, d, (h * (i + 1)) / 4, i % 2 ? '#bfad98' : '#a89380')
+        }
+    }
+  }
+
+  function buildMotorcycle(mx, my, bw, bd, across) {
+    const green = '#44d6a2',
+      black = '#17212a',
+      silver = '#bac9d4'
+    box('DaytonaParking', mx - bw / 2, my - bd / 2, 0, bw, bd, 0.4, green, 0.22)
+    box('Daytona', mx - bw / 2, my - bd / 2, 0, bw, bd, 43.5, black)
+    boxes.at(-1).envelope = true
+    const point = (side, t, z) => (across ? [mx + t, my - side, z] : [mx + side, my + t, z])
+    function body(part, stations, color, offset = 0) {
+      const profile = [
+        [-0.65, 0],
+        [0.65, 0],
+        [1, 0.35],
+        [0.92, 0.78],
+        [0.5, 1],
+        [-0.5, 1],
+        [-0.92, 0.78],
+        [-1, 0.35],
+      ]
+      mesh(
+        'Daytona',
+        part,
+        stations.map(([t, r, lo, hi]) =>
+          profile.map(([s, k]) => point(offset + s * r, t, lo + k * (hi - lo))),
+        ),
+        color,
+      )
+    }
+    for (const [t, r, w] of [
+      [-27.35, 12.4, 7.1],
+      [27.55, 12.2, 4.7],
+    ]) {
+      function wheel(part, sections, color) {
+        mesh(
+          'Daytona',
+          part,
+          sections.map(([side, radius]) =>
+            Array.from({ length: 24 }, (_, k) => {
+              const a = (k * Math.PI) / 12
+              return point(side, t - radius * Math.sin(a), r - radius * Math.cos(a))
+            }),
+          ),
+          color,
+        )
+      }
+      const edge = w / 2
+      wheel(
+        'Tire',
+        [
+          [-edge, 9.3],
+          [-edge * 0.72, r - 0.7],
+          [0, r],
+          [edge * 0.72, r - 0.7],
+          [edge, 9.3],
+        ],
+        '#10171e',
+      )
+      wheel(
+        'Rim',
+        [
+          [-edge - 0.1, 8.5],
+          [edge + 0.1, 8.5],
+        ],
+        '#445361',
+      )
+      wheel(
+        'Brake disc',
+        [
+          [-edge - 0.2, t > 0 ? 6 : 4],
+          [edge + 0.2, t > 0 ? 6 : 4],
+        ],
+        silver,
+      )
+      wheel(
+        'Hub',
+        [
+          [-edge - 0.5, 2],
+          [edge + 0.5, 2],
+        ],
+        black,
+      )
+    }
+    body(
+      'Fairing',
+      [
+        [-15, 3, 7, 14],
+        [-8, 6, 5, 27],
+        [5, 9, 5, 32],
+        [14, 10, 10, 36],
+        [20, 8, 26, 38],
+        [29, 5, 31, 36],
+        [32, 2, 33, 35],
+      ],
+      black,
+    )
+    body(
+      'Tank',
+      [
+        [-11, 4, 29, 32],
+        [-5, 7, 28, 37],
+        [3, 8, 29, 39],
+        [10, 6, 31, 37],
+        [13, 4, 33, 35],
+      ],
+      black,
+    )
+    body(
+      'Tail',
+      [
+        [-39.75, 2, 34, 36],
+        [-30, 6, 30, 36],
+        [-18, 6, 25, 32],
+        [-7, 4, 22, 31],
+      ],
+      black,
+    )
+    body(
+      'Seat',
+      [
+        [-34, 4, 35, 37],
+        [-24, 6, 32, 36],
+        [-19, 6, 30, 33],
+        [-10, 5, 30, 32.3],
+        [-7, 4, 30, 32],
+      ],
+      black,
+    )
+    body(
+      'Windscreen',
+      [
+        [14, 5, 42, 43.5],
+        [21, 7, 36, 41],
+        [29, 4, 35, 36],
+      ],
+      '#638ea6',
+    )
+    body(
+      'Fender',
+      [
+        [17, 3, 19, 21],
+        [24, 3, 24, 26],
+        [30, 3, 24, 26],
+        [37, 2, 19, 20],
+      ],
+      black,
+    )
+    body(
+      'Exhaust',
+      [
+        [-23, 2, 12, 16],
+        [-15, 2, 7, 13],
+        [-4, 2, 6, 10],
+      ],
+      silver,
+      6,
+    )
+    for (const s of [-1, 1]) {
+      body(
+        'Swingarm',
+        [
+          [-28, 1, 11, 14],
+          [-9, 1.5, 14, 19],
+        ],
+        '#526576',
+        s * 4.4,
+      )
+      body(
+        'Fork',
+        [
+          [16, 1, 35, 39],
+          [26, 1, 11, 16],
+          [28, 1, 11, 13],
+        ],
+        '#e4b358',
+        s * 3.5,
+      )
+      body(
+        'Grip',
+        [
+          [12, 4, 37, 38],
+          [14, 4, 37, 39],
+        ],
+        black,
+        s * 10,
+      )
+      body(
+        'Headlight',
+        [
+          [25, 2, 33, 36],
+          [30, 1, 33, 35],
+        ],
+        '#eefaff',
+        s * 4,
+      )
+      body(
+        'Vent',
+        [
+          [-5, 1, 15, 20],
+          [6, 1, 20, 28],
+          [13, 1, 26, 29],
+        ],
+        black,
+        s * 8.5,
+      )
+    }
+  }
+
+  function quarterTurn(x, y, count) {
+    switch (count) {
+      case 1:
+        return [y, -x]
+      case 2:
+        return [-x, -y]
+      case 3:
+        return [-y, x]
+      default:
+        return [x, y]
+    }
+  }
+
+  // Rotate the closed geometry and hinge together. Door swing stays relative to the car.
+  function rotateParts(parts, cx, cy, count) {
+    if (!count) return
+    function rotate(x, y) {
+      const [dx, dy] = quarterTurn(x - cx, y - cy, count)
+      return [cx + dx, cy + dy]
+    }
+    for (const part of parts) {
+      if (part.points) {
+        for (const point of part.points) {
+          const [x, y] = rotate(point[0], point[1])
+          point[0] = x
+          point[1] = y
+        }
+        continue
+      }
+      const [x, y] = rotate(part.a + part.w / 2, part.b + part.d / 2)
+      if (count % 2) [part.w, part.d] = [part.d, part.w]
+      part.a = x - part.w / 2
+      part.b = y - part.d / 2
+      if (part.edge !== undefined) [part.edge, part.pivot] = rotate(part.edge, part.pivot)
+    }
+  }
+
+  function placeCar(index, x, y, count, settings, swings) {
+    const firstPart = boxes.length
+    const firstSwing = swings.length
+    buildCar(index, x, y, 0, settings, swings)
+    if (count) {
+      rotateParts(boxes.slice(firstPart), x, y, count)
+      rotateParts(swings.slice(firstSwing), x, y, count)
+    }
+  }
+
+  function buildCar(i, c, b, z, v, swings) {
+    const { name, length, width: w, color, wheelbase, wheelRadius: radius } = cars[i],
+      h = v['h' + i]
+    const car = cars[i]
+    const envelopeHeight = Math.max(h, v[car.cargoField] ?? 0)
+    const d = length
+    const truck = i === 3,
+      id = car.id ?? (truck ? 'truck' : i === 1 ? 'mx' : 'rx')
+    const rearId = truck ? 'truckRear' : i === 2 ? 'rear' : car.rearLength ? id + 'Rear' : null
+    const hinge = b + d / 2 - v[id + 'Nose'],
+      joint = hinge - v[id + 'Length']
+    const back = joint - (rearId ? v[rearId + 'Length'] : 0)
+    // The conservative clearance envelope is independent of the illustrated body.
+    const mirrorWidth = v['mirror' + i]
+    box(name, c - mirrorWidth / 2, b - length / 2, z + 4, mirrorWidth, length, envelopeHeight - 4, color)
+    boxes.at(-1).envelope = true
+    function mirror(side, y, mount, door) {
+      const extension = (mirrorWidth - w) / 2
+      if (extension <= 0) return
+      const tip = c + (side * mirrorWidth) / 2
+      const base = c + side * mount
+      box(
+        `${name} ${side < 0 ? 'driver' : 'passenger'} mirror`,
+        Math.min(tip, base),
+        y - 2,
+        z + h * 0.67,
+        Math.abs(tip - base),
+        4,
+        4,
+        '#394956',
+      )
+      const part = boxes.at(-1)
+      part.vehicle = name
+      if (door) {
+        const { rotation, pivot, edge } = door
+        Object.assign(part, { rotation, pivot, edge })
+        if (rotation) swings.push({ ...part })
+      }
+    }
+    function loft(part, rings, paint) {
+      mesh(i === 0 ? 'Caterham CSR 260' : name, part, rings, paint)
+    }
+    // Stations: fraction of length from center, half width, bottom, top.
+    function shell(part, stations, paint, offset = 0) {
+      const contour = [
+        [-0.86, 0],
+        [0.86, 0],
+        [1, 0.26],
+        [1, 0.7],
+        [0.84, 0.94],
+        [0.56, 1],
+        [-0.56, 1],
+        [-0.84, 0.94],
+        [-1, 0.7],
+        [-1, 0.26],
+      ]
+      loft(
+        part,
+        stations.map(([t, r, lo, hi]) =>
+          contour.map(([u, f]) => [c + offset + r * u, b + t * d, z + lo + (hi - lo) * f]),
+        ),
+        paint,
+      )
+    }
+    const dark = '#20303e',
+      glass = '#42677c',
+      r = w / 2
+    const axle = wheelbase / 2
+    const wheelEdge = r
+    for (const side of [-1, 1])
+      for (const t of [-1, 1]) {
+        function wheel(part, rad, from, to, paint) {
+          loft(
+            part,
+            [from * side, to * side]
+              .sort((a, b) => a - b)
+              .map((dx) =>
+                Array.from({ length: 20 }, (_, k) => {
+                  const a = (k * Math.PI) / 10
+                  return [
+                    c + dx,
+                    b +
+                      (truck || car.body === 'pickup' ? 7 : car.body === 'suv' ? 5 : 0) +
+                      t * axle -
+                      rad * Math.sin(a),
+                    z + radius - rad * Math.cos(a),
+                  ]
+                }),
+              ),
+            paint,
+          )
+        }
+        wheel('Tire', radius, wheelEdge - 8, wheelEdge - 0.2, '#131b26')
+        wheel('Rim', radius * 0.65, wheelEdge - 0.2, wheelEdge - 0.1, '#aab8c3')
+        wheel('Hub', radius * 0.42, wheelEdge - 0.1, wheelEdge, dark)
+      }
+    if (!i) {
+      shell(
+        'Tub',
+        [
+          [-0.5, 21, 6, 22],
+          [-0.39, 24, 4, 24],
+          [-0.08, 23, 4, 25],
+          [0.1, 20, 4, 26],
+          [0.44, 14, 5, 21],
+          [0.5, 12, 7, 18],
+        ],
+        color,
+      )
+      shell(
+        'Cockpit',
+        [
+          [-0.34, 18, 23, 26],
+          [-0.13, 19, 24, 26],
+          [0.06, 17, 24, 27],
+        ],
+        dark,
+      )
+      shell(
+        'Screen',
+        [
+          [0.015, 18, 26, h - 3],
+          [0.055, 19, 26, 27],
+        ],
+        glass,
+      )
+      shell(
+        'Stripe',
+        [
+          [0.06, 3, 26, 26.8],
+          [0.1, 3, 26, 26.8],
+          [0.44, 3, 21, 21.8],
+          [0.5, 3, 18, 18.8],
+        ],
+        '#fafafa',
+      )
+      shell(
+        'Grille',
+        [
+          [0.499, 10, 8, 17],
+          [0.5, 10, 8, 17],
+        ],
+        dark,
+      )
+      for (const s of [-1, 1]) {
+        shell(
+          'Headlamp',
+          [
+            [0.36, 2, 20, 24],
+            [0.38, 3, 19, 25],
+            [0.395, 2.6, 19.4, 24.6],
+          ],
+          '#dce6ed',
+          s * 19,
+        )
+        shell(
+          'Headlamp bracket',
+          [
+            [0.37, 3, 20, 21],
+            [0.38, 3, 20, 21],
+          ],
+          dark,
+          s * 16,
+        )
+        shell(
+          'Seat',
+          [
+            [-0.31, 7, 25, 34],
+            [-0.26, 7, 25, 35],
+            [-0.23, 7, 25, 27],
+          ],
+          '#101b25',
+          s * 10,
+        )
+        shell(
+          'Rear wing',
+          [
+            [-0.48, 5, 11, 18],
+            [-0.36, 5, 15, 25],
+            [-0.28, 5, 15, 25],
+            [-0.19, 5, 10, 17],
+          ],
+          color,
+          s * (r - 5),
+        )
+        shell(
+          'Cycle wing',
+          [
+            [0.24, 4.5, 16, 18],
+            [0.32, 4.5, 22, 24],
+            [0.39, 4.5, 21, 23],
+            [0.43, 4.5, 17, 19],
+          ],
+          color,
+          s * (r - 4.5),
+        )
+        box('RollBar', c + s * 19 - 1, b - 0.35 * d, z + 22, 2, 2, h - 22, dark)
+        box('Suspension', c + (s < 0 ? -r + 5 : 12), b + axle, z + 9, r - 17, 3, 3, dark)
+      }
+      box('RollBar', c - 20, b - 0.35 * d, z + h - 2, 40, 2, 2, dark)
+      for (const side of [-1, 1]) mirror(side, b + 0.08 * d, 19)
+    } else {
+      const tall = car.body === 'suv' || car.body === 'pickup'
+      const sill = truck || tall ? 16 : i === 1 ? 10 : 9
+      const rearSeam = (back - b) / d,
+        frontSeam = (hinge - b) / d
+      if (tall) {
+        const pickup = car.body === 'pickup'
+        const rearSpare = car.id === 'bronco' || car.coveredSpare
+        const cabBack = pickup ? (car.bedLength + 6) / d - 0.5 : rearSpare ? -0.43 : -0.5
+        const hood = h * 0.62
+        shell(
+          'Chassis',
+          [
+            [-0.5, r - 5, 15, 21],
+            [-0.45, r - 2, 10, 26],
+            [0.46, r - 2, 10, 26],
+            [0.5, r - 3, 15, 22],
+          ],
+          dark,
+        )
+        shell(
+          'Body',
+          [
+            [cabBack, r - 1, 16, hood],
+            [0.24, r, 15, hood],
+            [0.48, r - 1, 16, hood - 2],
+            [0.5, r - 3, 20, hood - 4],
+          ],
+          color,
+        )
+        shell(
+          'Glass',
+          [
+            [cabBack, r - 4, hood - 2, h - 3],
+            [0.12, r - 5, hood - 2, h - 2],
+            [0.23, r - 3, hood - 3, hood + 1],
+          ],
+          glass,
+        )
+        shell(
+          'Roof',
+          [
+            [cabBack, r - 4, h - 4, h],
+            [0.12, r - 4, h - 3, h],
+            [0.15, r - 6, h - 4, h - 2],
+          ],
+          pickup || car.coveredSpare ? color : dark,
+        )
+        box('Grille', c - 23, b + d / 2 - 2, z + 24, 46, 2, hood - 29, dark)
+        for (const s of [-1, 1]) {
+          box('Headlight', c + s * (r - 9) - 5, b + d / 2 - 3, z + hood - 14, 10, 3, 8, '#e5f6ff')
+          box(
+            'Tail light',
+            c + s * (r - 6) - 3,
+            b + (pickup ? -0.49 : cabBack) * d,
+            z + 28,
+            6,
+            2,
+            14,
+            '#bd3344',
+          )
+        }
+        if (pickup) {
+          const bed = b - d / 2 + 5
+          const bedHeight = v[car.cargoField]
+          box('Bed liner', c - r + 5, bed, z + 30, w - 10, car.bedLength, 2, dark)
+          box('Tailgate', c - r + 1, bed - 3, z + 22, w - 2, 3, bedHeight - 22, color)
+          box('Bed front', c - r + 1, bed + car.bedLength, z + 30, w - 2, 1, bedHeight - 30, color)
+          for (const s of [-1, 1])
+            box('Bed side', c + s * (r - 4) - 3, bed, z + 21, 6, car.bedLength, bedHeight - 21, color)
+        } else if (rearSpare) {
+          const spare = (part, rad, paint) =>
+            loft(
+              part,
+              [-0.5, -0.43].map((t) =>
+                Array.from({ length: 20 }, (_, k) => [
+                  c + rad * Math.cos((k * Math.PI) / 10),
+                  b + t * d,
+                  z + 39 + rad * Math.sin((k * Math.PI) / 10),
+                ]),
+              ),
+              paint,
+            )
+          if (car.coveredSpare) spare('Spare cover', radius, color)
+          else {
+            spare('Spare tire', radius, dark)
+            spare('Spare rim', 9, '#aab8c3')
+          }
+        }
+      } else if (truck) {
+        shell(
+          'Chassis',
+          [
+            [-0.5, 34, 15, 21],
+            [-0.47, 35, 12, 28],
+            [-0.17, 34, 10, 28],
+            [0.32, 33, 10, 28],
+            [0.5, 34, 15, 24],
+          ],
+          dark,
+        )
+        shell(
+          'Cab',
+          [
+            [-0.18, 32, 16, 45],
+            [0.21, 33, 14, 45],
+            [0.33, 36, 15, 44],
+            [0.48, 35, 17, 40],
+            [0.5, 32, 20, 37],
+          ],
+          color,
+        )
+        shell(
+          'Glass',
+          [
+            [-0.17, 29, 43, h - 3],
+            [0.12, 29, 43, h - 2],
+            [0.24, 32, 42, 46],
+          ],
+          glass,
+        )
+        shell(
+          'Roof',
+          [
+            [-0.18, 29, h - 4, h - 1],
+            [-0.15, 30, h - 2, h],
+            [0.115, 30, h - 2, h],
+            [0.14, 28, h - 4, h - 2],
+          ],
+          color,
+        )
+        const bed = b - d / 2 + 5
+        box('Bed liner', c - 32, bed, z + 27, 64, 60.3, 2, dark)
+        box('Tailgate', c - 36, bed - 3, z + 21, 72, 3, v.bedHeight - 21, color)
+        box('Bed front', c - 36, bed + 60.3, z + 27, 72, 1, v.bedHeight - 27, color)
+        box('Grille', c - 19, b + d / 2 - 2, z + 24, 38, 2, 12, dark)
+        for (const s of [-1, 1]) {
+          box('Bed side', c + s * 34 - 3, bed, z + 20, 6, 60.3, v.bedHeight - 20, color)
+          box('Tail light', c + s * 32 - 3, bed - 4, z + 31, 6, 2, 14, '#bd3344')
+          box('Headlight', c + s * 26 - 6, b + d / 2 - 5, z + 30, 12, 5, 7, '#e5f6ff')
+        }
+      } else {
+        shell(
+          'Body',
+          [
+            [-0.5, r * 0.77, 9, 24],
+            [-0.46, r * 0.93, 6, 30],
+            [Math.min(-0.34, rearSeam - 0.01), r - 0.6, 5, 32],
+            [rearSeam, r - 0.6, 5, h * 0.62],
+            [rearSeam + 0.01, r - 4, 5, h * 0.59],
+            [frontSeam - 0.01, r - 4, 5, h * 0.59],
+            [frontSeam, r - 0.6, 5, h * 0.62],
+            [0.32, r - 0.5, 5, 28],
+            [0.45, r * 0.94, 6, 22],
+            [0.5, r * 0.71, 8, 16],
+          ],
+          color,
+        )
+        const roof = car.roofCenter ?? (i === 1 ? -0.1 : -0.04)
+        const hatch = car.body === 'hatch'
+        shell(
+          'Glass',
+          [
+            [hatch ? -0.47 : -0.34, 24, 27, 31],
+            [hatch ? -0.4 : roof - 0.09, 25, 28, h - 2],
+            [roof + 0.1, 25, 28, h - 1],
+            [0.19, 29, 26, 29],
+          ],
+          glass,
+        )
+        shell(
+          'Roof',
+          [
+            [hatch ? -0.42 : roof - 0.11, 23, h - 4, h - 2],
+            [hatch ? -0.38 : roof - 0.06, 24, h - 2, h],
+            [roof + 0.09, 24, h - 2, h],
+            [roof + 0.11, 23, h - 3, h - 1],
+          ],
+          color,
+        )
+        for (const s of [-1, 1]) {
+          shell(
+            'Headlight',
+            [
+              [0.39, 2, 25, 26],
+              [0.45, 5, 20, 23],
+              [0.48, 4, 17, 20],
+            ],
+            '#e5f6ff',
+            s * 21,
+          )
+          shell(
+            'Tail light',
+            [
+              [-0.5, 5, 19, 24],
+              [-0.46, 7, 23, 26],
+            ],
+            '#aa192c',
+            s * 20,
+          )
+        }
+      }
+      for (const side of [-1, 1]) {
+        const seat = side === -1 ? 'driver' : 'passenger'
+        for (const part of rearId ? [id, rearId] : [id]) {
+          const rear = part !== id,
+            len = v[part + 'Length']
+          const key = part + seat,
+            opened = openDoors.has(key)
+          const pivot = rear ? (part === 'rear' ? back : joint) : hinge,
+            edge = c + side * (w / 2 - 2)
+          const rotation =
+            (side * (part === 'rear' ? -1 : 1) * (opened ? v[part + 'Angle'] : 0) * Math.PI) / 180
+          const label = `${name} ${seat}${rear ? ' rear' : ''}`
+          const base = rear ? back : joint
+          box(
+            label,
+            edge - 2,
+            base,
+            z + sill,
+            4,
+            len,
+            h * 0.59 - sill,
+            truck || car.id ? color : i === 1 ? '#ff8586' : '#ffdf82',
+          )
+          const panel = boxes.at(-1)
+          box(label + ' glass', edge - 1, base, z + h * 0.59, 2, len, h * 0.35, '#77b4cc', 0.72)
+          for (const leaf of [panel, boxes.at(-1)])
+            Object.assign(leaf, { rotation, pivot, edge, vehicle: name })
+          if (opened) swings.push({ ...panel, h: h * 0.94 - sill })
+          if (!rear) mirror(side, hinge - 5, w / 2 - 2, panel)
+        }
+      }
+    }
+  }
+
+  // Projection, wall visibility and plan-view targets
+  function render(W, D, H, otherIndex, activeSpots, wide) {
+    const entryView = wallOnly === 'Right'
+    const inPlan = !wallOnly && pitch === Math.PI / 2 && yaw === 0
+    canvas.classList.toggle('plan', inPlan)
+    $('hint').textContent = inPlan
+      ? 'Click or drag an item · Space: next item · R: rotate · Arrows: move 1″ · Shift + arrows: move ¼″ · Garage doors at bottom'
+      : 'Drag to rotate · − / + to zoom · Each grid square is 12″ wide'
+    const w = (canvas.width = canvas.clientWidth * 2),
+      h = (canvas.height = canvas.clientHeight * 2)
+    if (fitOrbit) {
+      const aspect = w / h
+      yaw = aspect < 1.2 ? -0.12 : views.Orbit[0]
+      pitch = Math.min(1.05, views.Orbit[1] + Math.max(0, 1.5 - aspect) * 0.85)
+    }
+    const mode = $('walls').selectedIndex
+    const visible = boxes.filter((b) => {
+      if (b.envelope) return false
+      if (!wallOnly) return !b.wall || mode !== 2
+      if (b.wall === wallOnly) return true
+      if (wallOnly === 'Rear') return b.name.startsWith('Toolbox ')
+      if (wallOnly === 'Left')
+        return ['AlcoveFloor', 'TallCabinet', 'BaseCabinet', 'UpperCabinet', 'Countertop'].includes(b.name)
+      if (wallOnly === 'Front') return b.name === 'OpenGarageDoor'
+      return (
+        entryView &&
+        (['Step', 'Person6ft2', 'Tabletop', 'TableLeg', 'Curb', 'TiledFloor', 'SinkAlcoveFloor'].includes(
+          b.name,
+        ) ||
+          b.name.startsWith('Sink ') ||
+          b.name.startsWith('Hose ') ||
+          b.name.includes(' cart '))
+      )
+    })
+    const ca = Math.cos(yaw),
+      sa = Math.sin(yaw),
+      cb = Math.cos(pitch),
+      sb = Math.sin(pitch)
+    function camera([x, y, z]) {
+      x -= W / 2
+      y -= D / 2
+      z -= H / 2
+      const depth = y * ca - x * sa
+      return [x * ca + y * sa, depth * sb + z * cb, depth * cb - z * sb]
+    }
+    let centerX = 0,
+      centerY = 0
+    let fit = Math.min(w / Math.hypot(W, D), h / Math.hypot(W, D, H))
+    if (wallOnly || fitOrbit) {
+      const points = visible.flatMap(vertices)
+      if (fitOrbit) points.push(...vertices({ a: 0, b: 0, z: 0, w: W, d: D, h: H }))
+      const projected = points.map(camera)
+      const xs = projected.map((p) => p[0]),
+        ys = projected.map((p) => p[1])
+      const left = Math.min(...xs),
+        right = Math.max(...xs),
+        bottom = Math.min(...ys),
+        top = Math.max(...ys)
+      centerX = (left + right) / 2
+      centerY = (bottom + top) / 2
+      const boundsFit = Math.min(w / (right - left), h / (top - bottom))
+      if (fitOrbit) zoom = Math.min(zoomStep ** 3, 0.96 * boundsFit / (0.91 * fit))
+      else fit = boundsFit
+    }
+    const scale = zoom * 0.91 * fit
+    function project(point) {
+      const [x, y, z] = camera(point)
+      return [w / 2 + scale * (x - centerX), h / 2 - scale * (y - centerY), z]
+    }
+    function path(points, color, width = 2) {
+      ctx.beginPath()
+      for (const p of points) ctx.lineTo(p[0], p[1])
+      ctx.strokeStyle = color
+      ctx.lineWidth = width
+      ctx.stroke()
+    }
+    const line = (a, b, color = '#395162') => path([project(a), project(b)], color)
+    if (!wallOnly) {
+      for (let i = 0; i < W; i += 12) line([i, 0, 0], [i, D, 0])
+      for (let j = 0; j < D; j += 12) line([0, j, 0], [W, j, 0])
+      for (const z of [0, H])
+        for (const x of [0, W]) {
+          line([x, 0, z], [x, D, z], '#7798ab')
+          for (const y of [0, D]) line([x, y, 0], [x, y, H])
+        }
+      for (const z of [0, H]) for (const y of [0, D]) line([0, y, z], [W, y, z], '#7798ab')
+    }
+    const polygons = []
+    const outsideFace = {
+      FrontWall: faces[2],
+      RightWall: faces[3],
+      RearWall: faces[4],
+      LeftWall: faces[5],
+      AlcoveBack: faces[5],
+      AlcoveReturn: faces[4],
+      TiledWall: faces[3],
+      TiledReturn: faces[4],
+      SinkAlcoveBack: faces[3],
+      SinkAlcoveReturn: faces[2],
+    }
+    const near = { Front: ca > 0, Rear: ca < 0, Left: sa < 0, Right: sa > 0 }
+    for (const b of visible) {
+      const layer =
+        b.wall && !(b.roomKey && b.rotation)
+          ? near[b.wall]
+            ? -1
+            : b.name === 'Mini-split vent' ? 0.8
+            : b.name === 'Mini-split' || b.name.startsWith('TV ') ? 0.9
+            : 1
+          : entryView && b.name === 'Curb'
+            ? 0.5
+            : 0
+      const alpha = layer === -1 && mode === 0 ? 0.13 : b.alpha
+      const count = b.points ? 1 : Math.ceil(b.d / 14)
+      for (let i = 0; i < count; i++) {
+        const pts = vertices({ ...b, b: b.b + (i * b.d) / count, d: b.d / count }).map(project)
+        for (const f of b.surfaces || faces) {
+          if ((f === faces[2] && i > 0) || (f === faces[4] && i < count - 1)) continue
+          const p = f.map((i) => pts[i]),
+            [a, c, d] = p
+          if ((c[0] - a[0]) * (d[1] - a[1]) - (c[1] - a[1]) * (d[0] - a[0]) >= 0) continue
+          const shade = b.points
+            ? meshShade(b.points, f)
+            : f === faces[1]
+              ? 0
+              : f === faces[2] || f === faces[4]
+                ? 0.12
+                : 0.26
+          const color = f === outsideFace[b.name] ? '#d5ad82' : b.color
+          polygons.push({
+            p,
+            color,
+            shade,
+            alpha,
+            layer,
+            tvScreen: b.name === 'TV screen' && f === faces[2],
+            depth: p.reduce((sum, q) => sum + q[2], 0) / p.length,
+          })
+        }
+      }
+    }
+    for (const { p, color, shade, alpha, tvScreen } of polygons.sort(
+      (a, b) => b.layer - a.layer || b.depth - a.depth,
+    )) {
+      ctx.globalAlpha = alpha
+      path(p, color, 1)
+      ctx.fillStyle = color
+      ctx.fill()
+      if (shade) {
+        ctx.globalAlpha *= shade
+        ctx.fillStyle = '#000'
+        ctx.fill()
+      }
+      if (tvScreen) {
+        const [bottomLeft, , topRight, topLeft] = p
+        ctx.save()
+        ctx.globalAlpha = alpha
+        ctx.transform(
+          (topRight[0] - topLeft[0]) / 160, (topRight[1] - topLeft[1]) / 160,
+          (bottomLeft[0] - topLeft[0]) / 90, (bottomLeft[1] - topLeft[1]) / 90,
+          topLeft[0], topLeft[1],
+        )
+        ctx.fillStyle = '#e3edf4'
+        ctx.font = 'bold 48px system-ui'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText('TV', 80, 45)
+        ctx.restore()
+      }
+    }
+    ctx.globalAlpha = 1
+    plan = null
+    canvas.style.cursor = 'grab'
+    if (inPlan) {
+      function target(id, box, side, depth, color) {
+        const [left, top] = project([box.a, box.b + box.d, 0])
+        const width = box.w * scale,
+          height = box.d * scale
+        ctx.strokeStyle = color
+        ctx.lineWidth = id === selected ? 6 : 3
+        ctx.strokeRect(left, top, width, height)
+        const center = box.a + box.w / 2 - Number($(side).value)
+        const originY = box.b + (id === 'lift' ? 0 : box.d / 2) - Number($(depth).value)
+        return {
+          id,
+          side,
+          depth,
+          center,
+          originY,
+          box,
+          contains: (x, y) => x >= left && x <= left + width && y >= top && y <= top + height,
+        }
+      }
+      plan = { W, D, scale }
+      for (const { id, color } of activeSpots) {
+        const car = boxes.find((b) => b.envelope && b.name === $(id).value)
+        plan[id] = target(id, car, id + 'X', id + 'Y', color)
+      }
+      if (!floorMode) {
+        plan.lift = target(
+          'lift',
+          boxes.find((b) => b.name === 'LiftFootprint'),
+          wide ? 'wideShift' : 'shift',
+          'start',
+          '#83ecff',
+        )
+        if (!wide) plan.car = target(
+          'car',
+          boxes.find((b) => b.envelope && b.name === cars[otherIndex].name),
+          'park',
+          'parkY',
+          '#75ff99',
+        )
+      }
+      const bike = boxes.find((b) => b.name === 'DaytonaParking')
+      if (bike) plan.bike = target('bike', bike, 'mx', 'my', '#db9aff')
+      plan.table = target(
+        'table',
+        boxes.find((b) => b.name === 'Tabletop'),
+        'tableX',
+        'tableY',
+        '#ffc16e',
+      )
+      plan.toolbox = target(
+        'toolbox',
+        boxes.find((b) => b.name === 'Toolbox'),
+        'toolboxX',
+        'toolboxY',
+        '#ff90bc',
+      )
+      canvas.style.cursor = 'move'
+    }
+  }
+
+  // Geometry shared by clearance checks, rendering and export
+  const faces = [
+    [3, 2, 1, 0],
+    [4, 5, 6, 7],
+    [0, 1, 5, 4],
+    [1, 2, 6, 5],
+    [2, 3, 7, 6],
+    [3, 0, 4, 7],
+  ]
+  function doorProfile(parts, centers, width, reach) {
+    // Clip crossing faces so a sloped roof counts only up to the door edge.
+    function clip(poly, axis, bound, sign) {
+      const result = []
+      let a = poly.at(-1)
+      for (const b of poly) {
+        const inside = sign * (b[axis] - bound) >= 0
+        if (inside !== sign * (a[axis] - bound) >= 0) {
+          const t = (bound - a[axis]) / (b[axis] - a[axis])
+          result.push(a.map((v, i) => v + t * (b[i] - v)))
+        }
+        if (inside) result.push(b)
+        a = b
+      }
+      return result
+    }
+    let height = 0,
+      under = 0,
+      part = ''
+    for (const shape of parts) {
+      if (shape.envelope) continue
+      const points = vertices(shape)
+      const high = Math.max(...points.map((p) => p[2]))
+      height = Math.max(height, high)
+      if (!reach || high <= under) continue
+      const xs = points.map((p) => p[0]),
+        ys = points.map((p) => p[1])
+      const left = Math.min(...xs),
+        right = Math.max(...xs),
+        front = Math.min(...ys),
+        back = Math.max(...ys)
+      if (front > reach || back < 0) continue
+      for (const center of centers) {
+        const low = center - width / 2,
+          highX = center + width / 2
+        if (right < low || left > highX) continue
+        let peak = high
+        if (left < low || right > highX || front < 0 || back > reach) {
+          peak = 0
+          for (const face of shape.surfaces || faces) {
+            let poly = face.map((i) => points[i])
+            if (left < low) poly = clip(poly, 0, low, 1)
+            if (right > highX) poly = clip(poly, 0, highX, -1)
+            if (front < 0) poly = clip(poly, 1, 0, 1)
+            if (back > reach) poly = clip(poly, 1, reach, -1)
+            for (const p of poly) peak = Math.max(peak, p[2])
+          }
+        }
+        if (peak > under) {
+          under = peak
+          part = (
+            shape.vehicle && shape.name.startsWith(shape.vehicle + ' ')
+              ? shape.name.slice(shape.vehicle.length + 1)
+              : shape.name
+          ).toLowerCase()
+        }
+      }
+    }
+    return { height, under, part }
+  }
+  function meshShade(points, f) {
+    const [a, b, c] = f.map((i) => points[i])
+    const [x, y, z] = b.map((v, i) => v - a[i]),
+      [u, v, w] = c.map((n, i) => n - a[i])
+    const nx = y * w - z * v,
+      ny = z * u - x * w,
+      nz = x * v - y * u
+    return 0.29 - (0.24 * nz) / (Math.hypot(nx, ny, nz) || 1)
+  }
+  function footprint({ a, b, w, d, rotation, edge, pivot }) {
+    const corners = [
+      [a, b],
+      [a + w, b],
+      [a + w, b + d],
+      [a, b + d],
+    ]
+    if (!rotation) return corners
+    const cos = Math.cos(rotation),
+      sin = Math.sin(rotation)
+    return corners.map(([x, y]) => [
+      edge + (x - edge) * cos - (y - pivot) * sin,
+      pivot + (x - edge) * sin + (y - pivot) * cos,
+    ])
+  }
+  function intersects(a, b) {
+    const p = footprint(a),
+      q = footprint(b)
+    // Test both local axes of each rectangle, not just its bounding box.
+    for (const r of [p, q])
+      for (let i = 0; i < 2; i++) {
+        const dx = r[i + 1][0] - r[i][0],
+          dy = r[i + 1][1] - r[i][1]
+        const dot = ([x, y]) => dx * x + dy * y
+        const u = p.map(dot),
+          v = q.map(dot)
+        if (Math.max(...u) <= Math.min(...v) || Math.max(...v) <= Math.min(...u)) return false
+      }
+    return true
+  }
+  function vertices(b) {
+    if (b.points) return b.points
+    const corners = footprint(b)
+    return [b.z, b.z + b.h].flatMap((t) => corners.map(([x, y]) => [x, y, t]))
+  }
+
+  // Wavefront OBJ export, inches with Z up
+  function serializeOBJ(modelName, parts) {
+    let text = '# Garage study - inches, Z up - ' + modelName + '\n'
+    for (const b of parts) {
+      if (b.envelope) continue
+      text += 'o ' + b.name.replaceAll(' ', '_') + '\n'
+      const points = vertices(b)
+      for (const p of points) text += 'v ' + p.join(' ') + '\n'
+      for (const f of b.surfaces || faces) text += 'f ' + f.map((i) => i - points.length).join(' ') + '\n'
+    }
+    return text
+  }
+  $('save').onclick = () => {
+    const floor = {
+      name: 'Floor',
+      a: 0,
+      b: 0,
+      z: -1,
+      w: Number($('span').value) + Number($('stairs').value),
+      d: +$('D').value,
+      h: 1,
+    }
+    const text = serializeOBJ(floorMode ? 'Three cars, no lift' : $('model').value, [floor, ...boxes])
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([text]))
+    a.download = 'garage.obj'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000)
+  }
+
+  // Input, placement and camera interactions
+  const floorBike = { bike: 'manual', orientation: 'Lengthwise', mx: 24, my: 207, frameGap: 12, bikeGap: 12, bikeShift: 0 }
+  const bikeControls = Object.keys(floorBike)
+  let parkedBike = floorBike
+  let parkedAnchor = 'manual'
+  function setFloorMode(enabled) {
+    if (floorMode === enabled) return
+    const previous = Object.fromEntries(bikeControls.map((id) => [id, $(id).value]))
+    for (const id of bikeControls) $(id).value = parkedBike[id]
+    parkedBike = previous
+    ;[bikeAnchor, parkedAnchor] = [parkedAnchor, bikeAnchor]
+    floorMode = enabled
+    $('liftControls').hidden = floorMode
+    $('floorCars').hidden = !floorMode
+    $('bike').querySelector('[value="frame"]').hidden = floorMode
+    selected = floorMode ? 'rearCar' : 'lift'
+    draw()
+  }
+  let attached = true
+  function syncRampPosition() {
+    const next = $('ramps').value === 'attached'
+    if (next === attached) return
+    const m = models[$('model').selectedIndex]
+    $('start').value = Number((+$('start').value + (next ? -1 : 1) * (m.total - m.frame)).toFixed(3))
+    $('start').previousElementSibling.textContent = next ? 'Door to ramp tip' : 'Door to lift frame'
+    attached = next
+  }
+  document.oninput = (e) => {
+    if (e.target === $('fitOnly') || e.target === $('priceFitOnly')) {
+      $('fitOnly').checked = $('priceFitOnly').checked = e.target.checked
+      filterModels()
+    }
+    if (e.target === $('drop') && e.target.validity.valid && $('fitOnly').checked) filterModels()
+    if (e.target === $('floorMode')) return setFloorMode(e.target.value === 'floor')
+    if (e.target === view) return setView(view.value)
+    if (e.target === $('ramps')) syncRampPosition()
+    if (e.target === $('deck')) autoFit = false
+    if (e.target === $('model')) {
+      autoFit = true
+      loadPosts()
+    }
+    if ($('postFields').contains(e.target)) {
+      const values = Object.fromEntries(fields.postFields.map(([id]) => [id, $(id).value]))
+      postOverrides.set(models[$('model').selectedIndex], values)
+    }
+    if (e.target === $('walls') && wallOnly) {
+      wallOnly = null
+      view.value = 'Orbit'
+    }
+    const slots = currentSlots()
+    if (slots.includes(e.target)) {
+      const swap = slots.find((slot) => slot !== e.target && slot.selectedIndex === e.target.selectedIndex)
+      if (swap) swap.selectedIndex = +e.target.dataset.previous
+      for (const slot of slots) slot.dataset.previous = slot.selectedIndex
+    }
+    draw()
+  }
+  function selectMover(id) {
+    selected = id
+    if (plan) draw()
+    else setView('Plan')
+    canvas.focus({ preventScroll: true })
+  }
+  $('move').onclick = () => selectMover(selected)
+  $('rotate').onclick = () => {
+    if (drag || !Object.hasOwn(turns, selected)) return
+    if (!plan) setView('Plan')
+    if (!plan) return
+    const { side, depth, box } = plan[selected]
+    turns[selected] = (turns[selected] + 1) % 4
+    moveSelected(+$(side).value, +$(depth).value, box.d, box.w)
+    canvas.focus({ preventScroll: true })
+  }
+  $('resetPosition').onclick = () => {
+    turns.table = turns.toolbox = 0
+    const resetFields = ['tableX', 'tableY', 'toolboxX', 'toolboxY']
+    if (floorMode) {
+      for (const { id, turn } of floorSpots) {
+        turns[id] = turn
+        resetFields.push(id + 'X', id + 'Y')
+      }
+      for (const id of bikeControls) $(id).value = floorBike[id]
+      bikeAnchor = 'manual'
+    } else {
+      const m = models[$('model').selectedIndex]
+      if (m.laneCenters) {
+        resetFields.push('wideShift')
+        for (const slot of wideSlots) {
+          $(slot.id + 'Facing').selectedIndex = 0
+          resetFields.push(slot.id + 'Offset')
+        }
+      } else {
+        turns.car = 0
+        $('upperFacing').selectedIndex = $('lowerFacing').selectedIndex = 0
+        $('upperOffset').value = 0
+        resetFields.push('shift', 'park', 'parkY')
+      }
+      resetFields.push('frameGap', 'bikeGap', 'bikeShift', 'mx', 'my')
+      $('start').value = Number((+$('start').defaultValue + (attached ? 0 : m.total - m.frame)).toFixed(3))
+      if ($('bike').value === 'manual') $('bike').value = bikeAnchor
+    }
+    for (const id of resetFields) $(id).value = $(id).defaultValue
+    draw()
+    if (plan) canvas.focus({ preventScroll: true })
+  }
+  function moveSelected(shift, start, width, depthSize) {
+    if (!plan) return
+    const { W, D } = plan,
+      { center, originY, box, side, depth } = plan[selected]
+    const half = (width ?? box.w) / 2,
+      length = depthSize ?? box.d,
+      offset = selected === 'lift' ? 0 : length / 2
+    if (selected === 'bike') $('bike').value = 'manual'
+    $(side).value = Number((Math.max(half, Math.min(W - half, center + shift)) - center).toFixed(3))
+    $(depth).value = Number(
+      (Math.max(offset, Math.min(D - length + offset, originY + start)) - originY).toFixed(3),
+    )
+    draw()
+  }
+  canvas.onkeydown = (e) => {
+    if (plan && e.key.toLowerCase() === 'r' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      if (!e.repeat) $('rotate').click()
+      return
+    }
+    if (plan && e.key === ' ') {
+      e.preventDefault()
+      if (drag || e.repeat) return
+      const items = Object.keys(moverNames).filter((id) => plan[id])
+      selectMover(items[(items.indexOf(selected) + 1) % items.length])
+      return
+    }
+    const step = e.shiftKey ? 0.25 : 1
+    const delta = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[
+      e.key
+    ]
+    if (!plan || !delta) return
+    e.preventDefault()
+    const { side, depth } = plan[selected]
+    moveSelected(+$(side).value + delta[0], +$(depth).value + delta[1])
+  }
+  canvas.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0) return
+    if (plan) {
+      const x = e.offsetX * 2,
+        y = e.offsetY * 2
+      const hit = [plan.toolbox, plan.table, plan.bike, plan.car, plan.lift, ...floorSpots.map(({ id }) => plan[id])].find((item) =>
+        item?.contains(x, y),
+      )
+      if (!hit) return
+      selectMover(hit.id)
+      // Keep the plan scale fixed as warnings appear and disappear during a drag.
+      canvas.style.flex = `0 0 ${canvas.clientHeight}px`
+      $('viewer').classList.add('dragging')
+      drag = {
+        x: e.clientX,
+        y: e.clientY,
+        scale: plan.scale,
+        shift: +$(hit.side).value,
+        start: +$(hit.depth).value,
+      }
+    }
+    canvas.setPointerCapture(e.pointerId)
+  }
+  canvas.onlostpointercapture = () => {
+    if (!drag) return
+    drag = null
+    canvas.style.flex = ''
+    $('viewer').classList.remove('dragging')
+    draw()
+  }
+  canvas.onpointermove = (e) => {
+    if (!canvas.hasPointerCapture(e.pointerId)) return
+    if (drag) {
+      const inches = (pixels) => Math.round((pixels * 8) / drag.scale) / 4
+      moveSelected(drag.shift + inches(e.clientX - drag.x), drag.start + inches(drag.y - e.clientY))
+    } else {
+      fitOrbit = false
+      yaw += e.movementX * 0.009
+      pitch = Math.max(0, Math.min(Math.PI / 2, pitch + e.movementY * 0.009))
+      wallOnly = null
+      view.value = 'Orbit'
+      draw()
+    }
+  }
+  function zoomBy(factor) {
+    fitOrbit = false
+    zoom = Math.max(0.4, Math.min(4, zoom * factor))
+    draw()
+  }
+  $('zoomOut').onclick = () => zoomBy(1 / zoomStep)
+  $('zoomIn').onclick = () => zoomBy(zoomStep)
+  window.onresize = draw
+  filterModels()
+  syncRampPosition()
+  draw()
+</script>
