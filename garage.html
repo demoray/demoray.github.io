@@ -1121,6 +1121,10 @@ permalink: /garage/
     Editing post sizes does not change the table. Openings are for the whole vehicle unless marked
     “tires.” <a href="#lifts">Sources and limits</a>
   </p>
+  <p><b>Concrete:</b> Unknown means unverified, not that there is no requirement. Check the current
+    manual and have an installer verify the slab, reinforcement, cure, slope, joints and anchor locations.
+    Floor coatings do not count toward thickness. BendPak values apply to existing slabs cured for at
+    least 28 days. New BendPak foundations need a separate design with 4,000 PSI concrete.</p>
   <section class="comparison" aria-labelledby="prices">
   <table>
     <thead>
@@ -1129,6 +1133,7 @@ permalink: /garage/
         <th scope="col">Price</th>
         <th scope="col">Rated capacity</th>
         <th scope="col">Certification</th>
+        <th scope="col">Concrete<br>Thickness / strength</th>
         <th scope="col">Frame W × L × H<br>Length with ramps</th>
         <th scope="col">Between posts<br>Opening</th>
         <th scope="col">Runway L × W<br>Center spacing</th>
@@ -2603,9 +2608,6 @@ permalink: /garage/
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   })
-  $('referenceLifts').innerHTML = referenceLifts.map(({ name, url, price, rating, kind, note }) =>
-    `<li><a href="${url}">${name}</a> · ${kind === 4 ? 4 : 2}-post · ${rating * 1000} lb` +
-    `${price ? ' · ' + usd.format(price) : ''}. ${note}</li>`).join('')
   serviceModels.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }))
   for (const { name, sizes, price } of serviceModels) {
     const selected = name === 'Ape Base Plate 10K'
@@ -2643,6 +2645,175 @@ permalink: /garage/
   }
   // Keep selectedIndex aligned with the selector's double-wide group at the end.
   const allModels = models.sort((a, b) => Number(Boolean(a.laneCenters)) - Number(Boolean(b.laneCenters)))
+  const slabSpecs = new Map()
+  function addSlab(name, depth, strength, source, note = '') {
+    slabSpecs.set(name, { depth, strength, source, note })
+  }
+  addSlab("BendPak HD-9ST", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("BendPak HD-9STX", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("BendPak HD-9", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("BendPak HD-9XL", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("BendPak HD-9XW", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("BendPak HD-9EWT", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("BendPak HD-7P", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("BendPak HD-7W", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("Halo Narrow", null, "3,000 PSI", "https://cdn.shopify.com/s/files/1/0838/8922/6010/files/HL9K-ST_Narrow_manual_3.pdf?v=1766943059")
+  addSlab("Halo Pro", null, "3,500 PSI", "https://cdn.shopify.com/s/files/1/0838/8922/6010/files/PRO_PRO_XLT.pdf?v=1753548724", "Manual gives inconsistent units: 40 cm and 3½″. Confirm with Halo.")
+  addSlab("Halo Pro XL", null, "3,500 PSI", "https://cdn.shopify.com/s/files/1/0838/8922/6010/files/PRO_PRO_XLT.pdf?v=1753548724", "Manual gives inconsistent units: 40 cm and 3½″. Confirm with Halo.")
+  addSlab("Olympic 4PC-6", "6″", ">3,000 PSI", "https://cdn.shopify.com/s/files/1/0939/2511/4137/files/4PC-6_Manual_003.pdf?v=1787936076", "C30 concrete.")
+  addSlab("Olympic 4PML-9", "6″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0939/2511/4137/files/4PML-9-Manual.pdf?v=1796404016", "Cure at least 28 days.")
+  addSlab("Olympic 4PHR-9X", "6″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0939/2511/4137/files/4PHR-9X_Manual_English_Version.pdf", "Cure at least 28 days.")
+  addSlab("Atlas Garage PRO8000EXT", "6″", "3,000 PSI", "https://pim-assets.proton.ai/25457413efe1ade8fedd3e735cb47ffe/9d_AuuaHUhnb6MRZ2XWxfQ.pdf")
+  addSlab("Atlas Garage PRO8000EXT-L", "4″", "3,000 PSI", "https://pim-assets.proton.ai/25457413efe1ade8fedd3e735cb47ffe/IYlXBmU3VBvIv9QkC-1R6w.pdf")
+  addSlab("Atlas Garage PRO7000ST", "4″", "3,000 PSI", "https://info.toolweb.com/hubfs/AAA%20Current%20Promos%20ALL%20Sales%20Channels/NPAs%2c%20Supplier%20Catalogs%2c%20ISN%20Publications/ATLAS%20Catalogs%20and%20product%20Sheets/manuals/Letter_ST-7000_Manual_XH-PRO7000ST.pdf")
+  addSlab("Atlas Garage PRO8000", "4″", "3,000 PSI", "https://pim-assets.proton.ai/25457413efe1ade8fedd3e735cb47ffe/5AUyERx8Lsa65jMX-K0Smg.pdf")
+  addSlab("Atlas Garage PRO9000", "4″", "3,000 PSI", "https://pim-assets.proton.ai/25457413efe1ade8fedd3e735cb47ffe/CM_B0Ftrykav-uLNZeaQhw.pdf")
+  addSlab("Atlas Apex 8", "4.25″", "3,000 PSI", "https://info.toolweb.com/hubfs/AAA%20Current%20Promos%20ALL%20Sales%20Channels/NPAs%2c%20Supplier%20Catalogs%2c%20ISN%20Publications/ATLAS%20Catalogs%20and%20product%20Sheets/manuals/Letter_Apex8_Manual_ATTD-APEX8_ALI%20EDITS.pdf")
+  addSlab("Atlas Apex 9", "6″", "3,000 PSI", "https://info.toolweb.com/hubfs/AAA%20Current%20Promos%20ALL%20Sales%20Channels/NPAs%2c%20Supplier%20Catalogs%2c%20ISN%20Publications/ATLAS%20Catalogs%20and%20product%20Sheets/manuals/Letter_Apex9_Manual_ATTD-APEX9.pdf")
+  addSlab("Atlas 408SL", "6″", "3,000 PSI", "https://info.toolweb.com/hubfs/AAA%20Current%20Promos%20ALL%20Sales%20Channels/NPAs%2c%20Supplier%20Catalogs%2c%20ISN%20Publications/ATLAS%20Catalogs%20and%20product%20Sheets/manuals/Letter_408-SL_Manual_ATTD-408SL.pdf")
+  addSlab("Atlas 412", "6″", "3,000 PSI", null)
+  addSlab("Atlas 414", "6″", "3,000 PSI", null)
+  addSlab("Atlas 414AT", "6″", "3,000 PSI", null)
+  addSlab("Atlas Platinum PVL14", "6″", "3,000 PSI", null)
+  addSlab("Atlas Platinum PVL14OF-EXT", "6″", "3,000 PSI", null)
+  addSlab("Katool KT-4H950", null, null, "https://autool.us/products/katool-kt-4h950-9500lb-4-post-parking-lift", "Listing gives a recommendation, not a verified minimum.")
+  addSlab("Tuxedo FP9K-DX-XLT", "4″", "3,000 PSI", "https://tuxedoautoequip.com/wp-content/uploads/2019/11/FP9K-DX-XLT-Manual-Jan-2019.pdf", "Steel reinforcement.")
+  addSlab("AMGO 409-HP", "100 mm", "3,000 PSI", "https://amgohyd.com/wp-content/uploads/AMGO-409-HP-Manual-260101batch-2026-07-30.pdf", "Manual specifies no reinforcing bars.")
+  addSlab("Challenger CL4P9X", "4″", "3,500 PSI", "https://challengerlifts.com/wp-content/uploads/2026/06/Q4P09-IOM-A-2026-06-11.pdf", "Steel reinforcement. Cure 28 days.")
+  addSlab("Challenger CL4P9W", "4″", "3,500 PSI", "https://challengerlifts.com/wp-content/uploads/2026/06/Q4P09-IOM-A-2026-06-11.pdf", "Steel reinforcement. Cure 28 days.")
+  addSlab("ASEplatinum / Tuxedo SP-6K-SS", "6″", "3,000 PSI", "https://tuxedoautoequip.com/wp-content/uploads/2019/11/SP-6K-SS-Aug-2019.pdf")
+  addSlab("AMGO 407-P", "100 mm", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/Amgo-407-P-Manual.pdf?v=1781810734", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO 408-HP", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO_408-HP_8_000_lbs_4_Post_Parking_Lift_Manual.pdf?v=1791558631", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO PRO-12", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO-PRO-12-Manual.pdf?v=1782060379", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO PRO-12SX", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO-PRO-12SX-Manual.pdf?v=1781835634", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO PRO-12ASX", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0771/5550/0318/files/AMGO-PRO-12ASX-Manual.pdf?v=1727705388", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO PRO-14", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO-PRO-14-Manual.pdf?v=1791821485", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO PRO-14E", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO-PRO-14E-Manual.pdf?v=1781960554", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO PRO-14A", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO-PRO-14A-Manual.pdf?v=1791821731", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO PRO-14AE", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO-PRO-14AE-Manual.pdf?v=1781961465", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO PRO-18", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO-PRO-18-Manual.pdf?v=1781903576", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO PRO-18A", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO-PRO-18A-Manual.pdf?v=1781957184", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO PRO-30", "5″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO-PRO-30-Manual.pdf?v=1782052199", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO PRO-30E", "5″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO-PRO-30E-Manual.pdf?v=1782071989", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO PRO-40", "5″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO-PRO-40-Manual.pdf?v=1782051623", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO PRO-40E", "5″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO-PRO-40E-Manual.pdf?v=1782071419", "Manual specifies no reinforcing bars.")
+  addSlab("Triumph NSS-11", null, "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/triumph-nss-11-11-000-lb-extra-wide-4-post-lift-manual.pdf?v=1791995684")
+  addSlab("Triumph NOS10000", null, "3,000 PSI", "https://cdn.shopify.com/s/files/1/0771/5550/0318/files/triumph-nos10000-4-post-auto-parking-lift-installation-manual.pdf?v=1782918396")
+  addSlab("Triumph USA8000", "4″", "3,500 PSI", "https://cdn.shopify.com/s/files/1/0771/5550/0318/files/triumph-usa8000-8-000-lb-service-storage-4-post-automotive-lift-manual.pdf?v=1780055667", "Steel reinforcement.")
+  addSlab("Triumph USA8000XLT", "4″", "3,500 PSI", "https://cdn.shopify.com/s/files/1/0771/5550/0318/files/triumph-usa8000xlt-8-000-lb-service-storage-4-post-automotive-lift-installation-manual.pdf?v=1780056048", "Steel reinforcement.")
+  addSlab("Katool KT-4H850", "100 mm", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/Katool-KT-4H850-4-Post-lift-Manual.pdf?v=1779765965", "Manual specifies no reinforcing bars.")
+  addSlab("Katool KT-4H150", "100 mm", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/Katool-KT-4H150-15_000lbs-4-Post-Lift-Manual.pdf?v=1779765154", "Manual specifies no reinforcing bars.")
+  addSlab("Katool KT-4H110", "100 mm", "210 kg/cm²", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/Katool-KT-4H110-11_000lbs-4-Post-Lift-Manual.pdf?v=1779763346", "Manual specifies no reinforcing bars.")
+  addSlab("Daytona LTPP6", null, "3,500 PSI", "https://daytonaproducts.com/wp-content/uploads/2026/12/LTPP6-User-Manual-2026.pdf", "Manual lists 4″ and a hardened layer of at least 250 mm. Confirm with Daytona.")
+  addSlab("Daytona LFPP9", "100 mm", "3,000 PSI", "https://daytonaproducts.com/wp-content/uploads/2025/10/NEW-Daytona-LFPP9-User-Manual-October-2025.pdf", "Manual specifies no reinforcing bars.")
+  addSlab("Daytona LFPP10", "100 mm", "3,000 PSI", "https://daytonaproducts.com/wp-content/uploads/2025/10/NEW-Daytona-LFPP10-User-Manual-October-2025.pdf", "Manual specifies no reinforcing bars.")
+  addSlab("Daytona LFPP10-XLT", null, "3,000 PSI", "https://daytonaproducts.com/wp-content/uploads/2026/11/LFPP10-XLT-USER-MANUAL-2026.pdf", "Manual says over 600 mm, C25. Confirm with Daytona before use.")
+  addSlab("BendPak HD-9SW", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("BendPak HD-9SWX", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("BendPak HD-9SW-E", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("BendPak HD-9SWX-E", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("Halo Pro Double Wide", null, "3,500 PSI", "https://cdn.shopify.com/s/files/1/0838/8922/6010/files/HL9K-PRODW_installation_manual.pdf?v=1766943090", "Manual gives inconsistent units: 40 cm and 3½″. Confirm with Halo.")
+  addSlab("AMGO 409-DP", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO_409-D_Manual.pdf?v=1781828365", "Manual specifies no reinforcing bars.")
+  addSlab("Olympic 4PXW-10", "180 mm", "3,500 PSI", "https://cdn.shopify.com/s/files/1/0939/2511/4137/files/4PXW-10-Operating-Installation-Guide_2.pdf", "Steel reinforcement.")
+  addSlab("AMGO BP-9", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO-BP-9-Manual.pdf?v=1791812079", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO BP-9X", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO-BP-9X-Manual.pdf?v=1781958437", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO BP-10", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO-BP-10-Manual.pdf?v=1791810855", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO BP-12", "5″", "3,500 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO-BP-12-Manual.pdf?v=1791812269", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO OH-9", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO-OH-9-Manual.pdf?v=1781956278", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO OH-10", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO-OH-10-Manual.pdf?v=1782059186", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO OH-12", "5″", "3,500 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO-OH-12-Manual.pdf?v=1781833280", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO OH-12S", "5″", "3,500 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO-OH-12S-Manual.pdf?v=1781835135", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO OH-15", "5″", "3,500 PSI", "https://cdn.shopify.com/s/files/1/0771/5550/0318/files/AMGO-OH-15-Manual.pdf?v=1727704463", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO OH-18", "5″", "3,500 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/Amgo-OH-18-2-Post-Lift-Manual.pdf?v=1781836034", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO OHX-10", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0771/5550/0318/files/AMGO-OHX-10-Manual.pdf?v=1727704777", "Manual specifies no reinforcing bars.")
+  addSlab("AMGO OHX-10H", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/AMGO-OHX-10H-Manual.pdf?v=1781955604", "Manual specifies no reinforcing bars.")
+  addSlab("Atlas 9KBPX", "4″", "3,000 PSI", null)
+  addSlab("Atlas 9KOHX", "4″", "3,000 PSI", null)
+  addSlab("Atlas 9OHSC-SS", "4″", "3,000 PSI", null)
+  addSlab("Atlas BP8000", "4″", "3,000 PSI", null)
+  addSlab("Atlas BP10000X", "4″", "3,000 PSI", null)
+  addSlab("Atlas BP12000X", "6″", "3,000 PSI", null)
+  addSlab("Atlas OHX10000X", "4″", "3,000 PSI", null)
+  addSlab("Atlas PRO-9D", "4″", "3,000 PSI", null)
+  addSlab("Atlas PV10PX", "4″", "3,000 PSI", null)
+  addSlab("Atlas PV12PX-3", "6″", "3,000 PSI", "https://pim-assets.proton.ai/25457413efe1ade8fedd3e735cb47ffe/0WCxS-LCUUbFM2lu-EZQjQ.pdf", "Manual specifies no reinforcing bars.")
+  addSlab("Atlas PV15PX", "6″", "3,000 PSI", null)
+  addSlab("Atlas PVL9BP", "4″", "3,000 PSI", null)
+  addSlab("Atlas PVL10", "4″", "3,000 PSI", null)
+  addSlab("Atlas PVL12", "6″", "3,000 PSI", null, 'Product listing. The <a href="https://pim-assets.proton.ai/25457413efe1ade8fedd3e735cb47ffe/S1ns4vcGTr0q47vSzr4RIg.pdf">manual</a> requires 160 mm (6.30″). Confirm with Atlas before using a 6″ slab.')
+  addSlab("Atlas PVL15", "6″", "3,000 PSI", null)
+  addSlab("BendPak 9APF", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("BendPak 10AP", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("BendPak 10AP-SRT", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("BendPak 10APX", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("BendPak 12AP-SRT", "6″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("BendPak 12APF", "6.5″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("BendPak 12APX", "6″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("BendPak 12APX-192", "6″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("BendPak 16AP", "8″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("BendPak 20AP", "8″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("BendPak 20AP-192", "8″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
+  addSlab("Challenger CL10AV3", "4″", "3,500 PSI", "https://challengerlifts.com/wp-content/uploads/2026/11/CL10A-IOM-A-2026-11-17.pdf", "Steel reinforcement. Cure 28 days.")
+  addSlab("Challenger SA10", "4″", "3,500 PSI", "https://challengerlifts.com/wp-content/uploads/2026/08/SA10-IOM-A-2026-08-07.pdf", "Steel reinforcement. Cure 28 days.")
+  addSlab("Daytona LTPA10", "6.3″", "3,000 PSI", "https://daytonaproducts.com/wp-content/uploads/2026/02/NEW-Daytona-LTPA10-User-Manual-2025.pdf", "Manual specifies no reinforcing bars.")
+  addSlab("Daytona LTPA12", null, "3,500 PSI", "https://daytonaproducts.com/wp-content/uploads/2025/10/NEW-Daytona-LTPA12-User-Manual-October-2025.pdf", "Manual lists 4″ reinforced and over 600 mm C30. Confirm with Daytona.")
+  addSlab("Daytona LTPF9", null, "3,500 PSI", "https://daytonaproducts.com/wp-content/uploads/2025/10/NEW-Daytona-LTPF9-User-Manual-October-2025.pdf", "Manual lists 4″ reinforced and over 800 mm C30. Confirm with Daytona.")
+  addSlab("Daytona LTPF12", null, "3,500 PSI", "https://daytonaproducts.com/wp-content/uploads/2025/10/NEW-Daytona-LTPF12-User-Manual-October-2025.pdf", "Manual lists 4″ reinforced and over 800 mm C30. Confirm with Daytona.")
+  addSlab("Daytona LTPO15", null, "3,500 PSI", "https://daytonaproducts.com/wp-content/uploads/2025/10/NEW-Daytona-LTPO15-User-Manual-October-2025.pdf", "Manual lists 4″ reinforced and over 600 mm C30. Confirm with Daytona.")
+  addSlab("Halo HL2-10K", null, "C20/25", "https://cdn.shopify.com/s/files/1/0838/8922/6010/files/HL2-10K_Manuel_1_2.pdf?v=1742938610", "Manual says 30 cm; listing says 4.5″ at 3,000 PSI. Confirm with Halo.")
+  addSlab("Halo HL2-12K", null, ">3,000 PSI", "https://cdn.shopify.com/s/files/1/0838/8922/6010/files/HL2-12K_Manual.pdf?v=1767288137", "Manual says 200 mm; listing says 6″. Confirm with Halo.")
+  addSlab("Katool H115Z", "5.9″", "3,000 PSI", null)
+  addSlab("Katool KT-AS110D", "5.9″", "3,000 PSI", null)
+  addSlab("Katool KT-H100", "150 mm", null, "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/Katool-KT-H100-Two-Post-Vehicle-Lift-Manual.pdf?v=1779849500")
+  addSlab("Katool KT-H105", "5.9″", "3,000 PSI", null)
+  addSlab("Katool KT-H120D", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/Katool-KT-H120D-Two-Post-Lift-Manual.pdf?v=1779896861")
+  addSlab("Katool KT-M110", "5.9″", "3,000 PSI", null)
+  addSlab("Katool KT-M120", "6.5″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/Katool-KT-M120-Two-Post-Lift-Manual.pdf?v=1779925889", "Manual specifies 6.5″; listing says 5.9″. Confirm with Katool.")
+  addSlab("Olympic 2PAS-10", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0939/2511/4137/files/Olympic_Equipment_2PAS-10_Dealer_Manual.pdf", "Manual specifies no reinforcing bars.")
+  addSlab("Olympic 2PBP-8", "6.3″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0939/2511/4137/files/2PBP-8-Operating-Installation-Guide_1.pdf?v=1787092302", "Manual specifies no reinforcing bars.")
+  addSlab("Olympic 2PBP-10", "6.3″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0939/2511/4137/files/2PBP-10-Operating-Installation-Guide_1.pdf?v=1748987509", "Manual specifies no reinforcing bars.")
+  addSlab("Olympic 2PBP-12", "6.3″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0939/2511/4137/files/2PBP-12-Operating-Installation-Guide_1.pdf?v=1748987870", "Manual specifies no reinforcing bars.")
+  addSlab("Olympic 2PBPXW-10", "6.3″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0939/2511/4137/files/2PBPXW-10-Operating-Installation-Guide-Updated_1.pdf?v=1787913514", "Manual specifies no reinforcing bars.")
+  addSlab("Olympic 2PCF-9", "6.3″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0939/2511/4137/files/2PCF-9-Operating-Installation-Guide.pdf?v=1787912523", "Manual specifies no reinforcing bars.")
+  addSlab("Olympic 2PCFHD-12", "6.3″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0939/2511/4137/files/2PCFHD-12-Operating-Installation-Guide-1_1.pdf?v=1748988001", "Manual specifies no reinforcing bars.")
+  addSlab("Olympic 2PCFHD-15", "6″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0939/2511/4137/files/2PCFHD-15-user-manual_1.pdf?v=1749052754", "Manual recommends 7.87″.")
+  addSlab("Olympic 2PCFXL-10", "6.3″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0939/2511/4137/files/2PCFXL-10-Operating-Installation-Guide_1.pdf?v=1787913514", "Manual specifies no reinforcing bars.")
+  addSlab("Olympic 2PDDA-10", "6″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0939/2511/4137/files/2PDDA-10-Manual_1.pdf?v=1749052818", "Manual recommends 7.87″.")
+  addSlab("Triumph NT-9", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0771/5550/0318/files/nt-9-two-post-auto-lift-installation-manual.pdf?v=1780761923")
+  addSlab("Triumph NT-11", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0771/5550/0318/files/nt-11-two-post-auto-lift-installation-manual.pdf?v=1780761724")
+  addSlab("Triumph NT-16", "6″", "3,000 PSI", null)
+  addSlab("Triumph NTO-9AE", "4–6″", "4,000 PSI", "https://cdn.shopify.com/s/files/1/0771/5550/0318/files/nto-9ae-two-post-auto-lift-manual.pdf?v=1780761534", "Manual specifies 4,000 PSI; listing says 3,000. Confirm with Triumph.")
+  addSlab("Triumph NTO-10A", "4–6″", "4,000 PSI", "https://cdn.shopify.com/s/files/1/0771/5550/0318/files/nto-10a-two-post-auto-lift-manual.pdf?v=1780762151", "Manual specifies 4,000 PSI; listing says 3,000. Confirm with Triumph.")
+  addSlab("Triumph NTO-11A", "4″", "3,000 PSI", null)
+  addSlab("Triumph NTO-13A", "6″", "4,000 PSI", null)
+  addSlab("Triumph NTO-16", "6″", "3,000 PSI", null)
+  addSlab("Triumph NTO-20", "6″", "4,000 PSI", null)
+  addSlab("Tuxedo TP9KF-TUX", "4.25″", "3,000 PSI (tensile)", "https://tuxedoautoequip.com/wp-content/uploads/2019/11/TP9KF-TUX-Mar-2019.pdf", "Confirm strength type with Tuxedo. Steel or fiber mesh.")
+  addSlab("Tuxedo TP9KFX", "4.25″", "3,000 PSI (tensile)", "https://tuxedoautoequip.com/wp-content/uploads/2019/11/TP9KFX-Jun-2017.pdf", "Confirm strength type with Tuxedo. Steel or fiber mesh.")
+  addSlab("Tuxedo TP12KFX", "4.25″", "3,000 PSI (tensile)", "https://tuxedoautoequip.com/wp-content/uploads/2019/11/TP12KFX-Feb-2017-B.pdf", "Confirm strength type with Tuxedo. Steel or fiber mesh.")
+  addSlab("AMGO 409-DPX", "4″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0771/5550/0318/files/AMGO_409-DPX_Manual.pdf?v=1727627000", "Manual specifies no reinforcing bars.")
+  addSlab("Katool KT-M150D", "6.5″", "3,000 PSI", "https://cdn.shopify.com/s/files/1/0707/9454/3157/files/katool-kt-m150d-manual.pdf?v=1791292276", "Manual specifies 6.5″; listing says 5.9″. Confirm with Katool.")
+  addSlab("Katool KT-AM120SD", "6″", "3,000 PSI", null)
+  addSlab("Olympic 4032-4", "6″", ">3,000 PSI", "https://cdn.shopify.com/s/files/1/0939/2511/4137/files/4032-4_Manual.pdf", "C30 concrete.")
+  addSlab("Olympic 4032-6", "6″", ">3,000 PSI", "https://cdn.shopify.com/s/files/1/0939/2511/4137/files/4032-6_Manual.pdf", "C30 concrete.")
+  addSlab("Olympic 4032-S", "6″", ">3,000 PSI", "https://cdn.shopify.com/s/files/1/0939/2511/4137/files/Manual_FPT5011_4032S.pdf?v=1785880144", "C30 concrete.")
+  addSlab("Daytona LFSS9", null, "3,000 PSI", "https://daytonaproducts.com/wp-content/uploads/2026/12/LFSS9-USER-MANUAL-2026.pdf", "Manual says over 600 mm, C25. Confirm with Daytona before use.")
+  addSlab(mobileLift.name, null, null, 'https://tuxedoautoequip.com/wp-content/uploads/2019/11/iMOBILE-MSC-6KLP-Sep-2019.pdf',
+    'Flat, level concrete that can support the load. No numeric minimum listed.')
+  function concreteValues({ depth, strength } = {}) {
+    const thickness = depth === '100 mm' ? '~4″' : depth === '150 mm' ? '~6″' : depth ?? 'Unknown'
+    return `${thickness} / ${strength ?? 'Unknown'}`
+  }
+  function concreteSpec(name) {
+    const slab = slabSpecs.get(name)
+    const { source, note } = slab ?? {}
+    const values = concreteValues(slab)
+    const specs = source ? `<a href="${source}" target="_blank" rel="noopener">${values}</a>` : values
+    return note ? `${specs}<br><small>${note}</small>` : specs
+  }
+  $('referenceLifts').innerHTML = referenceLifts.map(({ name, url, price, rating, kind, note }) =>
+    `<li><a href="${url}">${name}</a> · ${kind === 4 ? 4 : 2}-post · ${rating * 1000} lb` +
+    `${price ? ' · ' + usd.format(price) : ''}. ${note}<br>Concrete: ${concreteSpec(name)}</li>`).join('')
   for (const m of allModels) {
     const [price, regular] = prices[m.name] ?? []
     const amount = price ? usd.format(price) : 'Not listed'
@@ -3140,6 +3311,7 @@ permalink: /garage/
         <td>${m.dealer ? `<a href="${m.dealer}">${m.priceLabel}</a>` : m.priceLabel}${m.regularPrice ? `<br><small>Regular ${usd.format(m.regularPrice)}</small>` : ''}</td>
         <td>${m.capacity.toLocaleString('en-US')} lb${m.laneCenters ? ' total' : ''}</td>
         <td>${m.certification ?? 'Unverified'}</td>
+        <td>${concreteValues(slabSpecs.get(m.name))}</td>
         <td>${inch(m.width)} × ${m.estimatedFrame ? 'est. ' : ''}${inch(m.frame)} × ${inch(m.height)}<br>${m.estimatedRamp ? 'Est. ' : ''}${inch(m.total)}</td>
         <td>${m.single ? '<a href="#singleSpecs">Single post</a>' : inch(m.inside) + '<br>' + opening}</td>
         <td>${m.estimatedLength ? 'Est. ' : ''}${inch(m.length)} × ${inch(m.track)}<br>${inch(m.spacing)}${m.single ? ' or 64.5″' : ''}${m.laneCenters ? `<br>Lane centers: ${m.estimatedCenters ? 'est. ' : ''}${inch(m.laneCenters)}` : ''}</td>
@@ -3407,7 +3579,8 @@ permalink: /garage/
         $('serviceSpec').innerHTML = `<a href="${preset.url}" target="_blank" rel="noopener">Manufacturer specs</a> · ` +
           `${(preset.capacity * 1000).toLocaleString('en-US')} lb · ${changed ? 'Edited dimensions' : 'Preset dimensions'}. ` +
           (preset.price ? `${usd.format(preset.price)} listed. ` : '') +
-          (preset.estimatedGap ? 'Column gap estimated. ' : '') + preset.note
+          (preset.estimatedGap ? 'Column gap estimated. ' : '') + preset.note +
+          `<br>Concrete: ${concreteSpec(preset.name)}`
         if (preset.ceiling > H) issues.push(`Manufacturer ceiling or cylinder height requirement: ${inch(preset.ceiling)}.`)
         if (mobile && (v.pickup < 3.9375 || v.pickup > 6.3125))
           issues.push('Lift point outside the listed iDEAL swivel pad range (3¹⁵⁄₁₆″–6⁵⁄₁₆″). Verify clearance and adapters.')
