@@ -348,7 +348,8 @@ permalink: /garage/
         <summary id="liftHeading">Four-post lift</summary>
         <div id="singleControls" hidden>
           <label>Model<select id="singleModel">
-            <option value="parking">ASEplatinum / Tuxedo SP-6K-SS · Parking</option>
+            <option value="spl6">AMGO SPL-6 · Parking</option>
+            <option value="parking" selected>ASEplatinum / Tuxedo SP-6K-SS · Parking</option>
             <option value="mobile">iDEAL MSC-6KLP · Mobile service</option>
           </select></label>
           <label>Column side (looking in)
@@ -378,6 +379,7 @@ permalink: /garage/
             <option value="floor">Floor plate</option>
             <option value="top">Overhead beam</option>
             <option value="none">Independent posts</option>
+            <option value="hydraulic">Hydraulic lines (not shown)</option>
           </select></label>
           <div id="serviceDimensions"></div>
           <small>Dimensions in inches. Arms, pads, bases, beam and wheel droop are schematic.
@@ -391,7 +393,7 @@ permalink: /garage/
         <small>This uses the space under the lift at its highest mechanical lock.
           It excludes lifts without published lock figures.
           The car on top may limit how high you can raise it. Choose All lifts to include two-post parking lifts.
-          For the SP-6K-SS, choose <b>1 post</b> under Mode.
+          For single-column lifts, choose <b>1 post</b> under Mode.
           <a href="#reference">Lifts without a 3D layout</a>.</small>
         <label
           >Model
@@ -406,7 +408,7 @@ permalink: /garage/
             </select>
           </label>
           <small>Side shift moves the runway centerline. Check tire placement on both runways.
-            The 3″ drive-over base may interfere with low cars. Verify slab and anchors before installation.</small>
+            The estimated base may interfere with low cars. Verify slab and anchors before installation.</small>
         </div>
         <small><b id="liftPrice"></b> · <a href="#prices">Compare prices</a></small
         ><br>
@@ -1073,6 +1075,9 @@ permalink: /garage/
     revision, loaded deflection, tire fit and panel access. The manual calls for at least 6″ of
     3,000 psi concrete. Drip-tray rails are not rated here for a bridge jack.
   </p>
+  <p id="spl6Specs"><b>AMGO SPL-6.</b> The dealer lists a 42⁷⁄₁₆″ runway gap and 65½″ under the runways on
+    the highest lock. Confirm the revision with AMGO. Column, carriage, arms, base, pump and ramp geometry
+    are estimates, not installation dimensions.</p>
   <label class="headroomFilter">Minimum clearance <select id="priceFitOnly"></select></label>
   <small>This filters both the table and the lift selector by clearance at the highest mechanical lock.
     Choose All lifts to include estimates and lifts without published lock figures.</small>
@@ -1084,7 +1089,7 @@ permalink: /garage/
     These estimates are for comparison, not a guarantee of headroom.
   </p>
   <p>
-    Prices are for equipment only, as of <time datetime="2026-12-27">December 27, 2026</time>.
+    Prices are for equipment only, checked December 27, 2026 through January 1, 2027.
     Shipping, tax, installation and accessories may cost extra. Model names link to manufacturer or dealer
     specifications. The December 28 additions use listings from
     <a href="https://carliftsupply.com/">Car Lift Supply</a>,
@@ -1109,9 +1114,15 @@ permalink: /garage/
     $7,790 with the <a href="https://wildfirelifts.com/products/wildfire-4500-lb-jack-air-over-hydraulic-bridge-jack">4,500 lb jack</a>
     or $8,190 with the <a href="https://wildfirelifts.com/products/wildfire-6000lb-bridge-jack-air-over-hydraulic-jack-for-lifts">6,000 lb jack</a>.
   </p>
+  <p>January 1, 2027 additions:
+    <a href="https://mechanicsuperstore.com/collections/car-lifts-4-post-lifts">Mechanic Super Store</a>,
+    <a href="https://www.northerntool.com/categories/shop-all/automotive-lifts?c=FourPostLifts&amp;f=Brand%3ARotary">Northern Tool Rotary lifts</a>,
+    <a href="https://rotarysolutions.com/">Rotary</a> and <a href="https://mohawklifts.com/">Mohawk</a>.
+    Choose All lifts for service runways and models without verified lock heights. Service ratings do not
+    establish approval for parking. Open-front lifts use a conservative closed-frame drawing.</p>
   <details id="reference">
     <summary>Lifts without a 3D layout</summary>
-    <p>These lifts have multiple raised decks or incomplete dimensions. The planner cannot check
+    <p>These lifts have different lifting mechanisms, multiple raised decks or incomplete dimensions. The planner cannot check
       their clearances. Confirm dimensions, lock positions and individual deck ratings with the supplier.</p>
     <ul id="referenceLifts"></ul>
   </details>
@@ -1854,9 +1865,11 @@ permalink: /garage/
     source: 'Post and base plate dimensions are estimates.',
   }
   const atlasProduct = (sku) => `https://www.atlasautoequipment.com/products/${sku}-fpd/`
+  const mechanicSite = 'https://mechanicsuperstore.com/products/'
   for (const long of [false, true]) {
     models.push({
       name: 'Atlas Garage PRO8000EXT' + (long ? '-L' : ''),
+      dealer: long ? undefined : mechanicSite + 'atlas-garage-pro8000ext-extra-tall-portable-hobbyist-8-000-lb-capacity-4-post-portable-car-lift',
       url: atlasProduct(long ? 'atexh-pro8000ext-l' : 'atexh-pro8000ext'),
       capacity: 8000, width: long ? 108 : 104.5, inside: long ? 98 : 94.5,
       drive: long ? 84 : 80.5, tireOpening: true, height: 98.5,
@@ -1875,7 +1888,7 @@ permalink: /garage/
     models.push({
       name: 'Atlas ' + code, url: atlasProduct(sku), capacity, width, inside, drive, height,
       frame, estimatedFrame: !options.frame, total, length, track, spacing, min, max, underMax,
-      tireOpening: capacity < 10000, certification: options.certification,
+      tireOpening: capacity < 10000, certification: options.certification, dealer: options.dealer,
       posts: { ...estimatedPosts, postWidth, postDepth: postWidth,
         source: 'Post width inferred from spans. Post depth and base plates estimated.' },
       note: `Width with motor: ${motor}″. ${options.frame ? '' : 'Frame length estimated. '}` +
@@ -1883,7 +1896,8 @@ permalink: /garage/
     })
   }
   atlasFour('Garage PRO7000ST', 'atexh-pro7000st', 7000,
-    [110.5, 123, 100, 82.5, 162, 185, 227.5], [194, 20, 65, 4.75, 147, 142])
+    [110.5, 123, 100, 82.5, 162, 185, 227.5], [194, 20, 65, 4.75, 147, 142],
+    { dealer: mechanicSite + 'atlas-garage-pro7000st-super-tall-7-000-lb-capacity-4-post-lift' })
   atlasFour('Garage PRO8000', 'atexh-pro8000', 8000,
     [104.5, 115, 94.5, 80.5, 83, 157.5, 206.75], [165.75, 18.75, 58.25, 4.5, 72, 67])
   atlasFour('Garage PRO9000', 'atexh-pro9000', 9000,
@@ -2042,8 +2056,18 @@ permalink: /garage/
     min: 4, max: 81.1875, underMax: 76.9375, thickness: 4,
     posts: { postWidth: 10, postDepth: 16, plateWidth: 52, plateDepth: 39, plateThickness: 3 },
   }
-  models.push(singlePost)
+  const spl6 = {
+    name: 'AMGO SPL-6', url: mechanicSite + 'amgo-spl-6-single-post-parking-lift',
+    single: true, capacity: 6000, width: 111, height: 108.875, total: 192.125, frame: 152,
+    estimatedFrame: true, length: 152, track: 20, spacing: 62.4375,
+    min: 6.25, max: 74, underMax: 69.25, thickness: 4.75,
+    lockChart: { low: 70.1875, high: 70.1875, clearance: 65.5 },
+    posts: { ...singlePost.posts }, estimates: 'column, arms, base and ramps',
+    note: 'Fixed 42⁷⁄₁₆″ gap. Dealer lists 65½″ underneath on lock. Verify the revision and base layout.',
+  }
+  models.push(singlePost, spl6)
   const prices = {
+    [spl6.name]: [4500],
     [singlePost.name]: [6813],
     'Ape ST (4P-9K-ST)': [2799, 3749],
     'Ape XT (4P-8K-XT)': [2999, 3849],
@@ -2051,9 +2075,9 @@ permalink: /garage/
     'Ape PRO (4P-11K-PRO)': [4299, 5999],
     'Ape Double Wide (4P-10K-DB)': [5299, 6999],
     'Katool KT-4H950': [2999, 4299],
-    'Atlas Garage PRO8000EXT': [4199],
+    'Atlas Garage PRO8000EXT': [3799],
     'Atlas Garage PRO8000EXT-L': [4799],
-    'Atlas Garage PRO7000ST': [9499],
+    'Atlas Garage PRO7000ST': [7499],
     'Atlas Garage PRO8000': [3799],
     'Atlas Garage PRO9000': [5799],
     'Atlas Apex 8': [5949],
@@ -2322,13 +2346,15 @@ permalink: /garage/
   const singleMode = () => $('floorMode').value === 'single'
   const mobileMode = () => singleMode() && $('singleModel').value === 'mobile'
   const serviceMode = () => $('floorMode').value === 'service' || mobileMode()
-  const parkingModel = () => singleMode() ? singlePost : models[$('model').selectedIndex]
+  const parkingModel = () => singleMode() ? ($('singleModel').value === 'spl6' ? spl6 : singlePost) : models[$('model').selectedIndex]
   const compareBelow = () => !serviceMode() || $('serviceUse').value === 'compare'
   const apeSite = 'https://apeautolifts.com/products/'
   const bendSite = 'https://www.bendpak.com/car-lifts/two-post-lifts/'
   const olympicSite = 'https://olympic-equipment.com/products/'
   const haloSite = 'https://halocarlifts.com/products/'
   const rotarySite = 'https://rotarysolutions.com/product/'
+  const mohawkSite = 'https://mohawklifts.com/automotive-lifts/'
+  const northernSM14 = 'https://www.northerntool.com/products/rotary-lift-4-post-closed-front-truck-and-car-lift-14-000-lb-capacity-5962'
   // Overall width, height, column gap, and pad height in inches. A missing gap is estimated.
   const serviceModels = []
   const daytonaSite = 'https://daytonaproducts.com/'
@@ -2337,6 +2363,20 @@ permalink: /garage/
   // 2: pad height, connection, note. 4/2P: drive, frame, total, runway, tread,
   // center spacing, lowered, full rise, clearance, note, optional lane spacing.
   const additionalLifts = [
+    [4, 'Valor VP8K-DX-XLT', 8, 3600, mechanicSite + 'tuxedo-fp8k-dx-xlt-8-000-lb-4-post-deluxe-storage-lift',
+      109.4, 94, 100.3, 87.2, 190.7, 222.5, 180.5, 18.7, 60.9, 4.3, 82.3, 78, '78″ is maximum clearance, not a lock height.'],
+    [4, 'Valor VP9K-DX-XLT', 9, 4450, mechanicSite + 'valor-vp9k-dx-xlt-9-000-lb-4-post-deluxe-storage-lift',
+      123, 97, 111.5, 99, 197, 239, 188.5, 20, 59.5, 4.8, 85, 80, '80″ is maximum clearance, not a lock height.'],
+    [4, 'BendPak HD-7PXW', 7, 9695, mechanicSite + 'bendpak-hd-7pxw-7-000-lb-4-post-lift',
+      110.25, 158, 100.25, 86.5, 198, 244.5, 182.25, 19, 57, 5, 145.25, 140.25, 'Narrow runway setting. Columns exceed the default ceiling.'],
+    ['2P', 'BendPak PL-6000DC', 6, 9995, mechanicSite + 'bendpak-pl-6000dc-6-000-lb-capacity-2-post-parking-lift',
+      100.25, 131, null, null, 157, 163.5, 157, 82.5, 0, null, 82.5, null, 'Full platform. Verify support and approach dimensions.'],
+    ['2P', 'BendPak PL-6000DCX', 6, 10895, mechanicSite + 'bendpak-pl-6000dcx-6-000-lb-2-post-parking-lift',
+      112, 131, null, null, 157, 163.5, 157, 94.5, 0, null, 82.5, null, 'Wide platform. Verify support and approach dimensions.'],
+    [4, 'Challenger CL4P7', 7, 5823.31, mechanicSite + 'challenger-lifts-cl4p7-7000-lbs-4-post-home-storage-lift',
+      100.5, 79.5, 92.125, null, null, 195.5, null, 20, 58, 5.75, null, null, '63″ clearance on lock. Verify release travel.'],
+    [4, 'Challenger CL4P9S', 9, 6093.63, mechanicSite + 'challenger-lifts-cl4p9s-9000-lbs-4-post-home-storage-lift',
+      112.25, 84.5, 95, null, null, 209.5, 164, 20, 58, 7, null, null, '67¾″ clearance on lock. Verify release travel.'],
     [2,"AMGO BP-9",9,2335,"amgo-bp-9-9-000-lbs-2-post-lift",131.875,108,109.4375,72.5,"floor",""],
     [2,"AMGO BP-9X",9,2920,"amgo-bp-9x-9-000-lbs-2-post-lift",136.25,111.875,112.25,78.25,"floor",""],
     [2,"Katool KT-H105",10,1899,"katool-kt-h105-10-000lbs-two-post-lift",140.4,110.9,110.2,70.8,"floor",""],
@@ -2458,12 +2498,33 @@ permalink: /garage/
     [4, 'Daytona LFPA24', 24, 19865, 'daytona-lfpa24-24000-lbs-4-post-alignment-lift', 155.1, 87.9, null, null, null, 330.5, 284.6, 25.6, 69.3, null, null, 69.3, 'Alignment. Confirm ramp inclusion.'],
     [4, 'Daytona LFPA35', 35, null, 'lfpa35-35000lb-4-post-alignment-lift', null, null, null, null, null, null, null, null, null, null, null, null, 'Special order. Request dimensions from Daytona.'],
   ]
+  // Front-to-rear gaps are not bare frame lengths. Let the catalog flag the missing dimensions.
+  for (const [code, rating, width, height, gap, tread, centers, lowered, rise, variants] of [
+    ['SM14', 14, 131.75, 90.5, 116.25, 20, 63, 7, 78.75, [['S', 226], ['L', 250], ['EL', 283]]],
+    ['SMO14', 14, 140.5, 109.0625, 116.25, 20, 63, 7, 78.75, [['EL', 286]]],
+    ['ARO14', 14, 140.5, 109.0625, 116.25, 20, 63, 7, 78.75, [['L', 253], ['EL', 286]]],
+    ['ARO16', 16, 140, 107.5, 117, 26, 66, 8, 79, [['L', 268, 209], ['EL', 291, 231]]],
+    ['SM18', 18, 137.75, 77.75, 121.5, 22, 68, 7.5, 68, [['L', 275.125], ['EL', 311.125]]],
+    ['AR18', 18, 137.6875, 77.75, 122, 22, 65, 7.5, 70, [['L', 274], ['EL', 310]]],
+    ['ARO22', 22, 143.875, 107.375, 119.75, 26, 66, 8.3125, 74, [['S', 272.75]]],
+    ['ARO22', 22, 147.875, 107.375, 128.5, 26, 66, 8.3125, 74, [['L', 308.75]]],
+  ]) {
+    for (const [suffix, total, runway] of variants) {
+      const note = code === 'SM14'
+        ? `<a href="${northernSM14}">Northern Tool</a> · ${ { S: 158, L: 182, EL: 215 }[suffix]}″ maximum wheelbase.`
+        : code.startsWith('AR') ? 'Alignment lift. Turnplates and jacks not shown.' : 'Service lift.'
+      additionalLifts.push([4, `Rotary ${code}-${suffix}`, rating, null, rotarySite + code.toLowerCase() + '/',
+        width, height, gap, null, null, total, runway, tread, centers, lowered, rise, null, note])
+    }
+  }
   const parkingPosts = {
     'Daytona LFPP9': [4.6, 6.6, 8.4, 11.8, 0.4],
     'Daytona LFPP10': [4.61, 6.81, 8.66, 11.81, 0.37],
     'Daytona LFPP10-XLT': [4.6, 6.8, 8.7, 11.8, 0.4],
   }
   const parkingLocks = {
+    'Challenger CL4P7': [68.125, 63],
+    'Challenger CL4P9S': [73.25, 67.75],
     'AMGO 407-P': [70.5625, 66.625],
     'AMGO 408-P': [70.5, 65.8125],
     'AMGO 408-HP': [84.5625, 79.8125],
@@ -2475,9 +2536,28 @@ permalink: /garage/
     'Olympic 4032-4', 'Olympic 4032-6', 'Olympic 4032-S', 'Olympic 4032-XL',
   ])
   const referenceLifts = []
+  for (const [code, width, price, handle] of [
+    ['A6S', 103, 13195, 'autostacker-a6s-6-000-lbs-capacity-standard-width-parking-lift'],
+    ['A6W', 111, 14195, 'autostacker-a6w-6-000-lbs-capacity-extra-wide-parking-lift'],
+  ]) {
+    referenceLifts.push({ name: `Autostacker ${code}`, url: mechanicSite + handle, rating: 6, kind: 'Scissor', price,
+      note: `${width}″ wide × 144″ long. Up to 80″ under the platform. Sloped deck and folding supports not modeled.` })
+  }
+  referenceLifts.push(
+    { name: 'Rotary SM30', url: rotarySite + 'sm30/', rating: 30, kind: 4,
+      note: '150¹⁄₁₆″ wide, 309½″–381½″ long. 68″ rise. Column height unverified.' },
+    { name: 'Rotary SPOA7-MP', url: rotarySite + 'spoa7-mp/', rating: 7, kind: 2,
+      note: 'Twin platforms, not swing arms. 74″–77″ rise. Standard cylinder reaches 142¾″.' },
+  )
+  for (const rating of [19, 25, 35, 50, 75, 110, 120]) {
+    const page = rating <= 25 ? 'tr1925-4-post-lifts' : rating <= 75 ? 'tr-series-4-post-lifts' : 'tr-110tr-120'
+    referenceLifts.push({ name: `Mohawk TR-${rating}`, rating, kind: 4, url: `${mohawkSite}4-post-lifts/${page}/`,
+      note: (rating <= 25 ? '150″ × 327″ with 20′ runways.' : `${rating <= 75 ? 173.5 : 189}″ × 419¾″ with 25′ runways.`) +
+        ' Verify post height and overhead structure.' })
+  }
   for (const [kind, name, rating, price, handle, width, height, gap, ...size] of additionalLifts) {
     const site = name.startsWith('Daytona ') ? daytonaSite : name.startsWith('Olympic ') ? olympicSite : supplySite
-    const url = site + handle + (site === daytonaSite ? '/' : '')
+    const url = handle.startsWith('https://') ? handle : site + handle + (site === daytonaSite ? '/' : '')
     if (stackers.has(name) || !width || !height || (kind !== 2 && !size[1] && !size[2] && !size[3])) {
       referenceLifts.push({ name, url, price, rating, kind, note: size[kind === 2 ? 2 : 9] })
       continue
@@ -2500,13 +2580,15 @@ permalink: /garage/
     const estimates = [
       !gap && 'column gap', !bareLength && 'frame', !overall && 'ramp length', !runway && 'runway length',
       !tread && 'tread width', !platform && !centers && 'runway spacing', !lowered && 'lowered height',
-      !rise && 'maximum rise', lanes && name !== 'AMGO 409-DP' && 'lane centers',
+      !rise && !lock && 'maximum rise', lanes && name !== 'AMGO 409-DP' && 'lane centers',
       platform && 'post position',
     ].filter(Boolean)
     models.push({
       name, url, capacity: rating * 1000, width, height, inside, drive, frame, total: overall ?? frame + 36,
+      certification: name.startsWith('Rotary SM14-') ? `<a href="${northernSM14}">ALI Gold (dealer)</a>` : undefined,
       length: runway ?? frame - 10, track, spacing: platform ? 0 : centers ?? track + 38,
-      min, max: rise ?? underMax + min, underMax: underMax ?? undefined, platform,
+      min, max: rise ?? (lock ? null : underMax + min), underMax: underMax ?? undefined, platform,
+      lockOnly: !rise && Boolean(lock), thickness: lock && !rise ? lock[0] - lock[1] : undefined,
       laneCenters: lanes, combinedRating: Boolean(lanes), estimatedCenters: lanes && name !== 'AMGO 409-DP',
       estimatedFrame: !bareLength, estimatedRamp: !overall, estimatedLength: !runway, estimatedRise: !rise,
       posts: { postWidth, postDepth, plateWidth, plateDepth, plateThickness,
@@ -2582,6 +2664,33 @@ permalink: /garage/
   serviceLift('WEIZE 11K', 11, 137, 109, null, 70.87, 'floor',
     'https://www.weizeus.com/products/weize-2-post-automotive-lift-11000-lbs-capacity-with-220v-3hp-motor-and-double-point-lock-release', 'Floor plate assumed.')
   const riseOnly = 'Pad height approximated from published rise. Verify adapter configuration.'
+  for (const [code, page, rating, width, height, gap, pad, ceiling] of [
+    ['SPO10', 'spo10', 10, 137.5, 140.5, null, 78.25, 144],
+    ['SPO10-AV', 'spo10-av-2', 10, 137.625, 142.5, 114.75, 78.25, 0],
+    ['SPOA10-AV', 'spoa10-av', 10, 137.25, 143.5, 107.125, 81.5, 144],
+    ['SPO12-AV', 'spo12-av', 12, 137.625, 164, 114.875, 78.125, 165],
+    ['SPO12-AV Low', 'spo12-av', 12, 137.625, 140, 114.875, 78.125, 142.75],
+    ['SPO16-AV', 'spo16-av', 16, 161, 180, 126.46875, 78, 182],
+    ['SPO16 Cargo', 'spo16-cargo', 16, 161, 180, 126.46875, 78, 182],
+    ['SPO20', 'spo20', 20, 161, 180, 126.46875, 80, 182],
+  ]) serviceLift(`Rotary ${code}`, rating, width, height, gap, pad, 'top', `${rotarySite}${page}/`, riseOnly, ceiling)
+  const mohawkTwo = [
+    ['A-7', 'model-a7', 7, 139, 95.5, 91.125, 76, 4.5],
+    ['System 1A', 'system1', 10, 142, 103, 120, 75.5, 6.5],
+    ['LC-12-3SA', 'model-lc-12', 12, 151, 103, 120, 77, 6.5],
+    ['LMF-12', 'tp-16-18', 12, 151.5, 103, 120, 77, 6.5],
+    ['TP-16', 'tp-16-18', 16, 151.5, 103, 120, 77, 6.5],
+    ['TP-18', 'tp-16-18', 18, 151.5, 103, 120, 77, 6.5],
+    ['ML-220', 'ml-220', 20, 151.5, 103, 120, 77, 6.5],
+    ['ML-220XL', 'ml-220xl', 20, 151.5, 120, 114, 86.25, 6.5],
+    ['TP-20', 'tp-20', 20, 168, 121.5, 132, 77.375, 6.5],
+    ['TP-26', 'tp-26-tp-30', 26, 180, 132, 144, 79, 12],
+    ['TP-30', 'tp-26-tp-30', 30, 180, 132, 144, 79, 12],
+  ]
+  for (const [code, page, rating, width, height, gap, pad] of mohawkTwo) {
+    serviceLift(`Mohawk ${code}`, rating, width, height, gap, pad, 'hydraulic', `${mohawkSite}2-post-lifts/${page}/`,
+      'Height is column only. Verify hydraulic line routing, adjustable width and base dimensions before checking clearance.')
+  }
   serviceLift('Challenger CL10AV3', 10, 138.5, 143, 110, 74.125, 'top',
     'https://challengerlifts.com/car_lift/10k-versymmetic-2-post-lift/', riseOnly, 144)
   serviceLift('Challenger SA10', 10, 129, 142.5, 101.5, 74.5, 'top',
@@ -2609,7 +2718,8 @@ permalink: /garage/
     minimumFractionDigits: 0,
     maximumFractionDigits: 2,
   })
-  serviceModels.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }))
+  const byLiftName = (a, b) => a.name.localeCompare(b.name, 'en', { numeric: true })
+  serviceModels.sort(byLiftName)
   for (const { name, sizes, price } of serviceModels) {
     const selected = name === 'Ape Base Plate 10K'
     const amount = price ? ` · ${usd.format(price)}` : ''
@@ -2644,12 +2754,25 @@ permalink: /garage/
       slot.dataset.previous = slot.selectedIndex
     })
   }
-  // Keep selectedIndex aligned with the selector's double-wide group at the end.
+  // Keep double-wide lifts together in the comparison table.
   const allModels = models.sort((a, b) => Number(Boolean(a.laneCenters)) - Number(Boolean(b.laneCenters)))
   const slabSpecs = new Map()
   function addSlab(name, depth, strength, source, note = '') {
     slabSpecs.set(name, { depth, strength, source, note })
   }
+  for (const [code, page, , , , , , depth] of mohawkTwo) {
+    addSlab(`Mohawk ${code}`, `${depth}″`, '4,000 PSI', `${mohawkSite}2-post-lifts/${page}/`, 'Standard base.')
+  }
+  for (const { name, url, rating } of referenceLifts) {
+    if (name.startsWith('Mohawk TR-')) addSlab(name, rating <= 25 ? '4½″' : '6″', '4,000 PSI', url)
+    if (name.startsWith('Autostacker ')) addSlab(name, '4¼″', '3,000 PSI', 'https://www.autostacker.com/support/concrete-requirements')
+  }
+  addSlab('Rotary SPO10', '4¼″', '3,000 PSI', 'https://s3.amazonaws.com/files.appdataroom.com/vsg/media/hcpzAV4S7e20hSrorPTg.pdf',
+    '500 series with standard anchors. Verify current series.')
+  addSlab(spl6.name, '5″', '3,500 PSI', 'https://amgohyd.com/wp-content/uploads/SPL-6-Manual72110502-2023.9-V4.pdf',
+    '2023 manual specifies no reinforcing bars. Verify current revision.')
+  addSlab('Challenger CL4P9S', '4″', '3,500 PSI', 'https://challengerlifts.com/wp-content/uploads/2026/06/Q4P09-IOM-A-2026-06-11.pdf')
+  addSlab('BendPak PL-6000DC', '6″', '4,000 PSI', 'https://www.bendpak.com/car-lifts/concrete-floor-requirements')
   addSlab("BendPak HD-9ST", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
   addSlab("BendPak HD-9STX", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
   addSlab("BendPak HD-9", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
@@ -2813,13 +2936,14 @@ permalink: /garage/
     return note ? `${specs}<br><small>${note}</small>` : specs
   }
   $('referenceLifts').innerHTML = referenceLifts.map(({ name, url, price, rating, kind, note }) =>
-    `<li><a href="${url}">${name}</a> · ${kind === 4 ? 4 : 2}-post · ${rating * 1000} lb` +
+    `<li><a href="${url}">${name}</a> · ${kind === 'Scissor' ? kind : `${kind}-post`} · ${rating * 1000} lb` +
     `${price ? ' · ' + usd.format(price) : ''}. ${note}<br>Concrete: ${concreteSpec(name)}</li>`).join('')
   for (const m of allModels) {
     const [price, regular] = prices[m.name] ?? []
     const amount = price ? usd.format(price) : 'Not listed'
-    m.priceLabel = amount + (m.single ? ' at ASE' : regular ? ' sale' : '')
-    m.option = new Option(`${m.name}${m.platform ? ' · 2-post parking' : ''} · ${amount}`, m.name, m === defaultLift, m === defaultLift)
+    m.priceLabel = amount + (m === singlePost ? ' at ASE' : regular ? ' sale' : '')
+    const type = m.laneCenters ? ' · Double-wide' : m.platform ? ' · 2-post parking' : ''
+    m.option = new Option(`${m.name}${type} · ${amount}`, m.name, m === defaultLift, m === defaultLift)
     m.regularPrice = regular
   }
   const openDoors = new Set()
@@ -3291,13 +3415,9 @@ permalink: /garage/
     select.disabled = !matchingModels.length
     $('noLiftMatch').hidden = !select.disabled
     // Keep a valid model for the drawing even when the comparison is empty.
-    models = matchingModels.length ? matchingModels :
+    models = matchingModels.length ? [...matchingModels].sort(byLiftName) :
       [allModels.find((m) => !m.single && m.name === savedModel) ?? previous ?? defaultLift]
-    const doubleGroup = document.createElement('optgroup')
-    doubleGroup.label = 'Double-wide · two up, two below'
-    select.replaceChildren()
-    for (const m of models) (m.laneCenters ? doubleGroup : select).append(m.option)
-    if (doubleGroup.childElementCount) select.append(doubleGroup)
+    select.replaceChildren(...models.map((m) => m.option))
     const next = models.includes(previous) ? previous : models.includes(defaultLift) ? defaultLift : models[0]
     select.value = next.name
     if (next !== previous) {
@@ -3331,8 +3451,8 @@ permalink: /garage/
         <td>${m.certification ?? 'Unverified'}</td>
         <td>${concreteValues(slabSpecs.get(m.name))}</td>
         <td>${inch(m.width)} × ${m.estimatedFrame ? 'est. ' : ''}${inch(m.frame)} × ${inch(m.height)}<br>${m.estimatedRamp ? 'Est. ' : ''}${inch(m.total)}</td>
-        <td>${m.single ? '<a href="#singleSpecs">Single post</a>' : inch(m.inside) + '<br>' + opening}</td>
-        <td>${m.estimatedLength ? 'Est. ' : ''}${inch(m.length)} × ${inch(m.track)}<br>${inch(m.spacing)}${m.single ? ' or 64.5″' : ''}${m.laneCenters ? `<br>Lane centers: ${m.estimatedCenters ? 'est. ' : ''}${inch(m.laneCenters)}` : ''}</td>
+        <td>${m.single ? `<a href="#${m === spl6 ? 'spl6Specs' : 'singleSpecs'}">Single post</a>` : inch(m.inside) + '<br>' + opening}</td>
+        <td>${m.estimatedLength ? 'Est. ' : ''}${inch(m.length)} × ${inch(m.track)}<br>${m.platform ? 'Platform' : inch(m.spacing)}${m === singlePost ? ' or 64.5″' : ''}${m.laneCenters ? `<br>Lane centers: ${m.estimatedCenters ? 'est. ' : ''}${inch(m.laneCenters)}` : ''}</td>
         <td>${fullRise}<br>${height}</td>
         <td>${lock ? `${lock.inferred ? '<a href="#lockQuestions">Rough est.</a>' : 'Est.'} ${inch(clearance)}` : 'Unknown'}</td>
         <td>${lock ? `${room(clearance - personHeight)} / ${stepHeight ? room(lock.low - (m.thickness ?? m.min) - stepHeight - personHeight) : 'No steps'}` : 'Unknown'}</td>
@@ -3410,7 +3530,7 @@ permalink: /garage/
     syncRampPosition()
     const service = serviceMode(), single = singleMode(), mobile = mobileMode(), below = compareBelow()
     $('singleControls').hidden = !single
-    $('singleParkingControls').hidden = !single
+    $('singleParkingControls').hidden = !single || mobile || parkingModel() === spl6
     $('twoPostPicker').hidden = $('connection').parentElement.hidden = mobile
     for (const id of ['serviceWidth', 'serviceGap', 'serviceTall', 'padMax', 'baseDepth'])
       $(id).parentElement.hidden = mobile
@@ -3535,10 +3655,11 @@ permalink: /garage/
       name: servicePreset().name, width: v.serviceWidth, frame: v.baseDepth, total: v.baseDepth,
       spacing: 0, track: 0, min: v.pickup, max: v.padMax,
     } : parkingModel()
-    if (!service) $('liftPrice').textContent = m.priceLabel + ' · Dec 2026'
-    $('highest').textContent = m.halo || m.lockOnly ? 'Estimated highest lock' : 'Full rise'
+    if (!service) $('liftPrice').textContent = m.priceLabel +
+      (prices[m.name] ? ((m.dealer ?? m.url).startsWith(mechanicSite) ? ' · Jan 2027' : ' · Dec 2026') : '')
+    $('highest').textContent = m.lockOnly && m.lockChart ? 'Highest lock' : m.halo || m.lockOnly ? 'Estimated highest lock' : 'Full rise'
     const { frame, drive, length, track, min } = m
-    const spacing = m.single ? track + Number($('singleGap').value) : m.spacing
+    const spacing = m === singlePost ? track + Number($('singleGap').value) : m.spacing
     const columnSide = Number($('columnSide').value)
     const runwayHalf = (spacing + track) / 2
     // The runway centerline stays on the bay axis. The column and pump extend on one side only.
@@ -3641,17 +3762,18 @@ permalink: /garage/
         `${width}″ wide × ${m.total}″ long with ramps${m.estimatedRamp ? ' (estimated)' : ''}<br>` +
         `Post height: ${height}″ · ${m.platform ? 'Platform' : 'Each runway'}: ${length}″ × ${track}″<br>${opening}<br>` +
         `${m.lock ? 'Clearance at highest lock: ' + m.lock + '″' : m.max ? 'Maximum runway height: ' + (m.estimatedRise ? 'est. ' : '') + m.max + '″' : 'Maximum height unknown'} · ` +
-        `<a href="${m.url}" target="_blank" rel="noopener">Product specs</a>${m.halo || m.lockOnly ? '<br>Runway height is an estimate. Maximum lift height is unknown.' : ''}`
+        `<a href="${m.url}" target="_blank" rel="noopener">Product specs</a>${m.halo || (m.lockOnly && !m.lockChart) ? '<br>Runway height is an estimate. Maximum lift height is unknown.' : ''}`
       if (wide) $('spec').insertAdjacentHTML('beforeend',
         `<br>Double-wide · ${m.capacity.toLocaleString('en-US')} lb ${m.combinedRating ? 'combined' : 'listed'} capacity. Check load distribution and wheelbase.<br>
         ${v.laneCenters !== m.laneCenters ? 'Edited' : m.estimatedCenters ? 'Estimated' : 'Nominal'} lane centers: ${inch(v.laneCenters)}. Door centers: ${inch(right - left)} apart.`)
       if (m.note) $('spec').insertAdjacentHTML('beforeend', `<br>${m.note} <a href="#lifts">Limits</a>`)
       if (m.single) {
-        $('spec').insertAdjacentHTML('beforeend',
+        if (m === singlePost) $('spec').insertAdjacentHTML('beforeend',
           `<br><a href="${m.dealer}" target="_blank" rel="noopener">ASEplatinum</a> · 6,000 lb · 19 locks, heights unverified.<br>` +
           `Listed maximum under track: 77³⁄₁₆″. Manual: 76¹⁵⁄₁₆″. The lowest arm may be lower. ` +
           `<a href="#singleSpecs">Drawing, slab and clearance limits</a>`)
-        $('rampInfo').textContent = 'Hinged ramps stay attached. Shown supported when raised.'
+        else $('spec').insertAdjacentHTML('beforeend', `<br>6,000 lb · Concrete: ${concreteSpec(m.name)} · <a href="#spl6Specs">Drawing limits</a>`)
+        $('rampInfo').textContent = m === spl6 ? 'Ramp position estimated. Shown attached.' : 'Hinged ramps stay attached. Shown supported when raised.'
       } else {
         $('spec').insertAdjacentHTML(
           'beforeend',
@@ -6234,11 +6356,11 @@ permalink: /garage/
     $('bike').querySelector('[value="frame"]').hidden = floorMode
   }
   let attached = true
-  let wasSingle = false
+  let previousSingle = null
   function syncRampPosition() {
-    const m = wasSingle ? singlePost : parkingModel()
-    wasSingle = singleMode()
-    const next = wasSingle || $('ramps').value === 'attached'
+    const m = previousSingle ?? parkingModel()
+    previousSingle = singleMode() ? parkingModel() : null
+    const next = Boolean(previousSingle) || $('ramps').value === 'attached'
     if (next === attached) return
     $('start').value = Number((+$('start').value + (next ? -1 : 1) * (m.total - m.frame)).toFixed(3))
     $('start').previousElementSibling.textContent = next ? 'Door to ramp tip' : 'Door to lift frame'
@@ -6254,9 +6376,10 @@ permalink: /garage/
     if (e.target === $('drop') && e.target.validity.valid && $('fitOnly').value !== 'all') filterModels()
     if (e.target === $('floorMode')) {
       if (serviceMode() || singleMode()) $('liftHeading').parentElement.open = true
-      if (wasSingle !== singleMode()) autoFit = true
+      if (Boolean(previousSingle) !== singleMode()) autoFit = true
       return setFloorMode(e.target.value === 'floor')
     }
+    if (e.target === $('singleModel')) autoFit = true
     if (e.target === $('serviceModel')) loadServiceModel()
     if (e.target === view) return setView(view.value)
     if (e.target === $('deck')) autoFit = false
