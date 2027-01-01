@@ -386,10 +386,11 @@ permalink: /garage/
         </div>
         <div id="fourPostControls">
         <div id="parkingPicker">
-        <label class="headroomFilter"><input type="checkbox" id="fitOnly" checked>Only lifts with over 6′2″ of clearance</label>
+        <label>Min. clearance <select id="fitOnly"></select></label>
+        <small id="noLiftMatch" hidden>No lifts match. The drawing keeps the selected lift.</small>
         <small>This uses the space under the lift at its highest mechanical lock.
           It excludes lifts without published lock figures.
-          The car on top may limit how high you can raise it. Uncheck to include two-post parking lifts.
+          The car on top may limit how high you can raise it. Choose All lifts to include two-post parking lifts.
           For the SP-6K-SS, choose <b>1 post</b> under Mode.
           <a href="#reference">Lifts without a 3D layout</a>.</small>
         <label
@@ -1072,9 +1073,9 @@ permalink: /garage/
     revision, loaded deflection, tire fit and panel access. The manual calls for at least 6″ of
     3,000 psi concrete. Drip-tray rails are not rated here for a bridge jack.
   </p>
-  <label class="headroomFilter"><input type="checkbox" id="priceFitOnly" checked>Only lifts with over 6′2″ of clearance</label>
-  <small>This filters both the table and the lift selector. It hides lifts with 74″ or less
-    under the highest lock and lifts without published lock figures. Uncheck it to see the rough estimates.</small>
+  <label class="headroomFilter">Minimum clearance <select id="priceFitOnly"></select></label>
+  <small>This filters both the table and the lift selector by clearance at the highest mechanical lock.
+    Choose All lifts to include estimates and lifts without published lock figures.</small>
   <p>
     <b>Rough estimates.</b> The photos show the posts and crossbeams, but not whether the lift
     rests on the highest lock. Some show the runways near the floor. For these models, I start
@@ -3258,23 +3259,40 @@ permalink: /garage/
 
   // Lift height and overhead clearance
   const personHeight = 74
+  for (const select of [$('fitOnly'), $('priceFitOnly')]) {
+    select.add(new Option('All lifts', 'all'))
+    for (let n = 60; n <= 84; n++) {
+      const label = `${Math.floor(n / 12)}′${n % 12}″`
+      select.add(new Option(label, String(n)))
+      if (n === personHeight) select.add(new Option(`Over ${label}`, 'over74', true, true))
+    }
+  }
   const inch = (n) => `${Number(n.toFixed(3))}″`
   let comparisonDrop, comparisonRise, comparisonStep
   const needsLockEstimate = (model) => !model.lockChart && model.lock == null && model.max != null
   function lockClearanceFor(lock, below) {
     return lock && Math.min(lock.clearance, lock.low - below)
   }
-  function filterModels() {
+  let matchingModels
+  function filterModels(savedModel) {
     const select = $('model')
     const previous = models[select.selectedIndex]
     const drop = +$('drop').value
-    models = allModels.filter((m) => {
+    const minimum = $('fitOnly').value
+    $('priceFitOnly').value = minimum
+    matchingModels = allModels.filter((m) => {
       if (m.single) return false
-      if (!$('fitOnly').checked) return true
+      if (minimum === 'all') return true
       if (needsLockEstimate(m)) return false
       const below = Math.max(drop, m.min)
-      return lockClearanceFor(topLock(m, below), below) > personHeight
+      const clearance = lockClearanceFor(topLock(m, below), below)
+      return minimum === 'over74' ? clearance > personHeight : clearance >= Number(minimum)
     })
+    select.disabled = !matchingModels.length
+    $('noLiftMatch').hidden = !select.disabled
+    // Keep a valid model for the drawing even when the comparison is empty.
+    models = matchingModels.length ? matchingModels :
+      [allModels.find((m) => !m.single && m.name === savedModel) ?? previous ?? defaultLift]
     const doubleGroup = document.createElement('optgroup')
     doubleGroup.label = 'Double-wide · two up, two below'
     select.replaceChildren()
@@ -3294,7 +3312,7 @@ permalink: /garage/
     comparisonDrop = drop
     comparisonRise = rise
     const room = (n) => n < 0 ? `<strong>${inch(-n)} short</strong>` : inch(n)
-    const comparisonModels = $('fitOnly').checked ? models : allModels
+    const comparisonModels = $('fitOnly').value === 'all' ? allModels : matchingModels
     $('priceRows').innerHTML = comparisonModels.map((m) => {
       const below = Math.max(drop, m.min)
       const lock = topLock(m, below, rise)
@@ -3320,6 +3338,9 @@ permalink: /garage/
         <td>${lock ? `${room(clearance - personHeight)} / ${stepHeight ? room(lock.low - (m.thickness ?? m.min) - stepHeight - personHeight) : 'No steps'}` : 'Unknown'}</td>
       </tr>`
     }).join('')
+    if (!comparisonModels.length) {
+      $('priceRows').innerHTML = '<tr><th colspan="11">No lifts match. Try a lower minimum clearance.</th></tr>'
+    }
     labelCells($('priceRows'))
   }
 
@@ -6227,10 +6248,10 @@ permalink: /garage/
     if (e.target.closest('#dimensions, #features') || e.target === $('liftBay') ||
         /^bayCar\d+(Width|Center)$/.test(e.target.id)) layoutEdits.add(e.target.id)
     if (e.target === $('fitOnly') || e.target === $('priceFitOnly')) {
-      $('fitOnly').checked = $('priceFitOnly').checked = e.target.checked
+      $('fitOnly').value = e.target.value
       filterModels()
     }
-    if (e.target === $('drop') && e.target.validity.valid && $('fitOnly').checked) filterModels()
+    if (e.target === $('drop') && e.target.validity.valid && $('fitOnly').value !== 'all') filterModels()
     if (e.target === $('floorMode')) {
       if (serviceMode() || singleMode()) $('liftHeading').parentElement.open = true
       if (wasSingle !== singleMode()) autoFit = true
@@ -6573,13 +6594,13 @@ permalink: /garage/
     if (bays.length !== 2) $('bayParking').value = 'bays'
     // Older setups selected the SP-6K-SS from the four-post menu.
     if (state?.model === singlePost.name && $('floorMode').value === 'lift') $('floorMode').value = 'single'
-    $('priceFitOnly').checked = $('fitOnly').checked
+    if (typeof state?.values?.fitOnly === 'boolean') $('fitOnly').value = state.values.fitOnly ? 'over74' : 'all'
     for (const model of allModels) {
       const sizes = state?.posts?.[model.name]
       if (sizes && fields.postFields.every(([id]) => validValue($(id), sizes[id]))) postOverrides.set(model, sizes)
     }
     // The drop and filter determine which lifts can be selected. Load their defaults before overrides.
-    filterModels()
+    filterModels(state?.model)
     if (validValue($('model'), state?.model)) {
       $('model').value = state.model
       loadPosts()
