@@ -1117,7 +1117,8 @@ permalink: /garage/
   <p>January 1, 2027 additions:
     <a href="https://mechanicsuperstore.com/collections/car-lifts-4-post-lifts">Mechanic Super Store</a>,
     <a href="https://www.northerntool.com/categories/shop-all/automotive-lifts?c=FourPostLifts&amp;f=Brand%3ARotary">Northern Tool Rotary lifts</a>,
-    <a href="https://rotarysolutions.com/">Rotary</a> and <a href="https://mohawklifts.com/">Mohawk</a>.
+    <a href="https://rotarysolutions.com/">Rotary</a>, <a href="https://www.derekweaver.com/4-post-lifts/">Derek Weaver (Direct Lift and Forward)</a>
+    and <a href="https://mohawklifts.com/">Mohawk</a>.
     Choose All lifts for service runways and models without verified lock heights. Service ratings do not
     establish approval for parking. Open-front lifts use a conservative closed-frame drawing.</p>
   <details id="reference">
@@ -2378,10 +2379,50 @@ permalink: /garage/
   const serviceModels = []
   const daytonaSite = 'https://daytonaproducts.com/'
   const supplySite = 'https://carliftsupply.com/products/'
+  const advantageSheet = 'https://20164216.fs1.hubspotusercontent-na1.net/hubfs/20164216/GarageLiving_June2021/PDF/GL_Advantage_Car_Lifts_20210407%20(1).pdf'
+  const voyagerSheet = 'https://aclifts.com/wp-content/uploads/2026/05/AC-4-Post-Brochure.pdf'
+  const aPlusSheet = 'https://apluslift.com/products/apluslift-4-post-car-lift-8000lb'
+  const geminiSheet = 'https://www.radliftsbygemini.com/portfolio-view/sg-8000-car-lift/'
   // Type, name, capacity (klb), USD, listing, width, height, column gap, then:
   // 2: pad height, connection, note. 4/2P: drive, frame, total, runway, tread,
   // center spacing, lowered, full rise, clearance, note, optional lane spacing.
   const additionalLifts = [
+    [4, 'Advantage DX-9000-HD', 9, null, advantageSheet,
+      113, 93, 98, 84.5, 186, 221, 174, 18.75, 56.25, 4.5, 75.5, 70, 'Width includes motor. Opening is tire to tire.'],
+    [4, 'Advantage DX-9000-XLT', 9, null, advantageSheet,
+      119, 105, 104, 90.5, 211, 246, 200, 18.75, 56.25, 4.5, 87.5, 82,
+      '82″ is advertised clearance, not a verified lock. Width includes motor. Opening is tire to tire. Alternate runway centers: 60.25″.'],
+    [4, 'American Custom Lifts Voyager ACV7', 7, null, voyagerSheet,
+      100.5, 79.5, 92.25, null, null, 195.5, 165, 20, 58, 5.75, 68.25, 63, 'See lock diagram on page 4.'],
+    [4, 'American Custom Lifts Voyager ACV8', 8, null, voyagerSheet,
+      106.25, 83.75, 95, null, null, 211, 179.25, 20, 58, 6, 74, 68, 'See lock diagram on page 4.'],
+    [4, 'American Custom Lifts ParkKing', 8, null, voyagerSheet,
+      109.75, 83.75, 95, null, null, 211, 179.25, 20, 58, 6, 74, 68, 'See lock diagram on page 4.'],
+    ...['ACV9X', 'ACV9W'].map((code, i) => [4, `American Custom Lifts Voyager ${code}`, 9, null, voyagerSheet,
+      i ? 127.25 : 112.25, 96.5, i ? 110 : 95, null, null, 233.5, 203.5, 20, 58, 7, 85.5, 80,
+      'Page 5 shows 80″ drive-under at the top lock. Confirm release travel and crossbeam clearance.']),
+    [4, 'APlusLift HW-8S', 8, 2995, aPlusSheet,
+      106, 84, null, 93, 178, null, 165, 18.5, 56.5, null, 72, 66, 'Highest listed position: 70⅛″. Confirm underside clearance.'],
+    [4, 'APlusLift HW-8SXLT', 8, 3195, aPlusSheet,
+      112, 91, null, 99, 193, null, 180, 18.5, 56.5, null, 82, 77, 'Highest listed position: 81⅞″. Confirm underside clearance.'],
+    [4, 'Dannmar D4-9', 9, null, 'https://images.thdstatic.com/catalog/pdfImages/04/042db730-234f-4c4e-9393-25d30bb694d8.pdf',
+      114.5, 89, 98, 86, 176.5, 203, 165.5, 18.75, 53.75, 5, 75, null, 'Confirm runway spacing: listed gap and centerline differ.'],
+    [4, 'Eagle Equipment MS-8000', 8, null, 'https://www.eagleequip.com/product/8000lb-storage-car-lift-10-positions/',
+      103, 87.75, 94, 94, 175, 206, null, 18.5, 56, 4.25, 74.75, 70, 'Confirm usable opening between cables.'],
+    [4, 'Eagle Equipment MS-8000XLT', 8, null, 'https://www.eagleequip.com/product/8000lb-xlt-storage-car-lift-10-positions/',
+      109, 97.5, 99.75, 99.75, 194.75, 225.5, null, 18.5, 62, 4.25, 82.25, 78, 'Confirm usable opening between cables.'],
+    [4, 'Gemini SG-8000', 8, null, geminiSheet,
+      112, 84, 98.5, null, 170, 202, 160, null, null, null, 75, null, '119″ wide with motor.'],
+    [4, 'Gemini SG-8000XLT', 8, null, geminiSheet,
+      112, 94, 98.5, null, 190, 222, 180, null, null, null, 85, null, '119″ wide with motor.'],
+    [4, 'Revolution Lift RFP8', 8, null, 'https://www.fclift.com/wp-content/uploads/2016/01/Revolution-RFP8-Cutsheet-2016-01.pdf',
+      103.5, 81.5, 94, null, 175.5, 207.5, 169.5, 18.5, 56.5, 4.5, 72, 68, '2016 specification table. Confirm availability and dimensions.'],
+    [4, 'Titan SDPL-8000XLT', 8, null, 'https://titanlifts.com/titan-sdpl-8000xlt-4-post-lift',
+      109.5, 94.75, 100.375, 86.5, 190.5, 226.5, 180.5, 18.75, 62, 4.75, 82.25, null, '120¾″ wide with motor. 82¼″ is lift height, not headroom.'],
+    [4, 'Universalift 8000 FP XLT', 8, 3950, 'https://www.naautoequipment.com/Universalift-8000-FP-XLT-4-Post-Lift-p/nss8xlt.htm',
+      112, 94, null, 99, 190, null, 180, 18, 55, 5, 82, 79, 'Dealer lists 77″ at top lock without specifying the measurement point.'],
+    [4, 'Universalift 8000 FP Short', 8, null, 'https://www.naautoequipment.com/Universalift-8000-FP-Short-p/nss8-short.htm',
+      106, 84, null, 93, 141, null, 132, 18, 55, null, 72, 69, 'Verify wheelbase and stop clearance on the short runways.'],
     [4, 'Valor VP8K-DX-XLT', 8, 3600, mechanicSite + 'tuxedo-fp8k-dx-xlt-8-000-lb-4-post-deluxe-storage-lift',
       109.4, 94, 100.3, 87.2, 190.7, 222.5, 180.5, 18.7, 60.9, 4.3, 82.3, 78, '78″ is maximum clearance, not a lock height.'],
     [4, 'Valor VP9K-DX-XLT', 9, 4450, mechanicSite + 'valor-vp9k-dx-xlt-9-000-lb-4-post-deluxe-storage-lift',
@@ -2542,6 +2583,11 @@ permalink: /garage/
     'Daytona LFPP10-XLT': [4.6, 6.8, 8.7, 11.8, 0.4],
   }
   const parkingLocks = {
+    'American Custom Lifts Voyager ACV7': [68.125, 63],
+    'American Custom Lifts Voyager ACV8': [74, 68],
+    'American Custom Lifts ParkKing': [74, 68],
+    'American Custom Lifts Voyager ACV9X': [85.5, 80],
+    'American Custom Lifts Voyager ACV9W': [85.5, 80],
     'Challenger CL4P7': [68.125, 63],
     'Challenger CL4P9S': [73.25, 67.75],
     'AMGO 407-P': [70.5625, 66.625],
@@ -2554,7 +2600,21 @@ permalink: /garage/
     'Triumph NSS-5x2', 'AMGO 4097X', 'Olympic 2PTS-8800',
     'Olympic 4032-4', 'Olympic 4032-6', 'Olympic 4032-S', 'Olympic 4032-XL',
   ])
-  const referenceLifts = []
+  const referenceLifts = [{
+    name: 'Superlifts SJ-7000', kind: 4, url: 'https://www.corvetteforum.com/forums/c1-and-c2-corvettes/1502593-superlift-for-the-garage.html',
+    note: 'Historical owner discussion only. Current availability, capacity and dimensions unverified.',
+  }]
+  for (const tall of [false, true]) {
+    models.push({
+      name: tall ? 'Backyard Buddy Classic Extra Tall B-4P7XT' : 'Backyard Buddy Classic B-4P7CL',
+      url: 'https://www.easymanua.ls/advantage/backyard-buddy/manual?p=13',
+      capacity: 7000, width: 108, height: tall ? 104 : 81, inside: 92.313, drive: 85,
+      frame: 168, total: 198, length: 155.5, track: 19.25, spacing: 53.75,
+      min: 4, lock: tall ? 82 : 63, lockUnderRunways: true, lockOnly: true, posts: estimatedPosts,
+      note: `See <a href="https://www.easymanua.ls/advantage/backyard-buddy/manual?p=${tall ? 16 : 15}">layout drawing</a>. ` +
+        'Capacity decreases for short wheelbases. Check the manual for each car. Confirm crossbeam height and motor clearance.',
+    })
+  }
   for (const [code, width, price, handle] of [
     ['A6S', 103, 13195, 'autostacker-a6s-6-000-lbs-capacity-standard-width-parking-lift'],
     ['A6W', 111, 14195, 'autostacker-a6w-6-000-lbs-capacity-extra-wide-parking-lift'],
@@ -2604,6 +2664,8 @@ permalink: /garage/
     ].filter(Boolean)
     models.push({
       name, url, capacity: rating * 1000, width, height, inside, drive, frame, total: overall ?? frame + 36,
+      priceDate: url === aPlusSheet || name.startsWith('Universalift ') ? 'Jan 2027' : undefined,
+      tireOpening: url === advantageSheet,
       certification: name.startsWith('Rotary SM14-') ? `<a href="${northernSM14}">ALI Gold (dealer)</a>` : undefined,
       length: runway ?? frame - 10, track, spacing: platform ? 0 : centers ?? track + 38,
       min, max: rise ?? (lock ? null : underMax + min), underMax: underMax ?? undefined, platform,
@@ -2793,6 +2855,8 @@ permalink: /garage/
   addSlab('Challenger CL4P9S', '4″', '3,500 PSI', 'https://challengerlifts.com/wp-content/uploads/2026/06/Q4P09-IOM-A-2026-06-11.pdf')
   addSlab('Direct Lift Pro Park 8S', '4″', '3,000 PSI', 'https://godirectlift.ca/manuals/propark8s.pdf')
   addSlab('Direct Lift Pro Park 8 Plus Long', '4″', '3,000 PSI', 'https://godirectlift.ca/manuals/propark8plus.pdf')
+  addSlab('Eagle Equipment MS-8000', '4″', '3,000 PSI', 'https://www.eagleequip.com/wp-content/uploads/2026/06/MS8000-manual.pdf')
+  addSlab('Eagle Equipment MS-8000XLT', '4″', '3,000 PSI', 'https://www.eagleequip.com/wp-content/uploads/2026/06/MS8000XLT-manual.pdf')
   addSlab('BendPak PL-6000DC', '6″', '4,000 PSI', 'https://www.bendpak.com/car-lifts/concrete-floor-requirements')
   addSlab("BendPak HD-9ST", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
   addSlab("BendPak HD-9STX", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
@@ -2957,7 +3021,7 @@ permalink: /garage/
     return note ? `${specs}<br><small>${note}</small>` : specs
   }
   $('referenceLifts').innerHTML = referenceLifts.map(({ name, url, price, rating, kind, note }) =>
-    `<li><a href="${url}">${name}</a> · ${kind === 'Scissor' ? kind : `${kind}-post`} · ${rating * 1000} lb` +
+    `<li><a href="${url}">${name}</a> · ${kind === 'Scissor' ? kind : `${kind}-post`}${rating ? ` · ${rating * 1000} lb` : ''}` +
     `${price ? ' · ' + usd.format(price) : ''}. ${note}<br>Concrete: ${concreteSpec(name)}</li>`).join('')
   for (const m of allModels) {
     const [price, regular] = prices[m.name] ?? []
