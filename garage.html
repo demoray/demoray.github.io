@@ -1026,7 +1026,7 @@ permalink: /garage/
     The planner allows for lower crossbeams. With the default 8″ drop, that leaves 77½″ under the lift.
   </p>
   <p>
-    Both BILT HARD models list the same footprint and rise. Direct Lift and Forward also list
+    Both BILT HARD models list the same footprint and rise. Direct Lift Pro Park 9 Plus and Forward EFP9 also list
     the same frame dimensions, but their motor clearances differ. Forward lists two tread widths;
     the planner uses the narrower one. Matching dimensions do not guarantee interchangeable parts.
   </p>
@@ -1189,7 +1189,7 @@ permalink: /garage/
       <a href="https://www.autolift.org/ali-directory-of-certified-lifts/">ALI directory</a>.
       Ask for the rating label and the load limits for each axle.</li>
     <li><b>Which dimensions need confirmation?</b> Get top-lock clearances from Atlas, Tuxedo,
-      Direct Lift, Forward and Katool. Check the Katool post height, runway spacing and full rise,
+      Direct Lift Pro Park 9 Plus, Forward and Katool. Check the Katool post height, runway spacing and full rise,
       the Atlas frame lengths, AMGO runway length, Forward tread width,
       and the drive-through openings on the Challenger and Quality lifts.</li>
     <li><b>Which revision would ship?</b> Get the matching dimensioned drawing and lock chart.
@@ -1958,6 +1958,23 @@ permalink: /garage/
       })
     }
   }
+  for (const long of [false, true]) {
+    const calculator = `https://godirectlift.ca/pp8${long ? 'plus' : ''}-calculator.htm`
+    models.push({
+      name: long ? 'Direct Lift Pro Park 8 Plus Long' : 'Direct Lift Pro Park 8S',
+      url: `https://rotarysolutions.com/product/pro-park-${long ? '8-plus-long' : '8s'}/`,
+      priceDate: 'Jan 2027', capacity: 8000, certification: 'ALI/ETL Gold',
+      width: long ? 109.5 : 103.5, inside: long ? 100 : 94, drive: long ? 86.5 : 80.5,
+      height: long ? 95.75 : 81.5, frame: long ? 194 : 175.5, total: long ? 226 : 207.5,
+      length: long ? 184 : 169.5, track: 20, spacing: 58, min: 4.5,
+      max: long ? 86 : 72.5, underMax: long ? 81.5 : 68,
+      lock: long ? 80 : 68, lockUnderRunways: true,
+      posts: { ...estimatedPosts, postWidth: 4.75 },
+      note: `Width with motor: ${long ? 121 : 115}″. Motor not shown. ` +
+        `<a href="${calculator}">Canadian distributor lock chart</a> gives under-runway clearance. ` +
+        'Confirm US lock heights, release travel and the lowest crossbeam before checking headroom.',
+    })
+  }
   for (const forward of [false, true]) {
     models.push({
       name: forward ? 'Forward EFP9' : 'Direct Lift Pro Park 9 Plus',
@@ -2095,6 +2112,8 @@ permalink: /garage/
     'Challenger CL4P9W': [6120.84],
     'Quality Lifts Q4P09X': [6692.61],
     'Quality Lifts Q4P09W': [6844.54],
+    'Direct Lift Pro Park 8S': [4341],
+    'Direct Lift Pro Park 8 Plus Long': [4644],
     'Direct Lift Pro Park 9 Plus': [5351],
     'Forward EFP9': [6168],
     'BendPak HD-9SW': [10580, 11495],
@@ -2772,6 +2791,8 @@ permalink: /garage/
   addSlab(spl6.name, '5″', '3,500 PSI', 'https://amgohyd.com/wp-content/uploads/SPL-6-Manual72110502-2023.9-V4.pdf',
     '2023 manual specifies no reinforcing bars. Verify current revision.')
   addSlab('Challenger CL4P9S', '4″', '3,500 PSI', 'https://challengerlifts.com/wp-content/uploads/2026/06/Q4P09-IOM-A-2026-06-11.pdf')
+  addSlab('Direct Lift Pro Park 8S', '4″', '3,000 PSI', 'https://godirectlift.ca/manuals/propark8s.pdf')
+  addSlab('Direct Lift Pro Park 8 Plus Long', '4″', '3,000 PSI', 'https://godirectlift.ca/manuals/propark8plus.pdf')
   addSlab('BendPak PL-6000DC', '6″', '4,000 PSI', 'https://www.bendpak.com/car-lifts/concrete-floor-requirements')
   addSlab("BendPak HD-9ST", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
   addSlab("BendPak HD-9STX", "4.25″", "3,000 PSI", "https://www.bendpak.com/car-lifts/concrete-floor-requirements", "Existing slab only.")
@@ -3656,7 +3677,7 @@ permalink: /garage/
       spacing: 0, track: 0, min: v.pickup, max: v.padMax,
     } : parkingModel()
     if (!service) $('liftPrice').textContent = m.priceLabel +
-      (prices[m.name] ? ((m.dealer ?? m.url).startsWith(mechanicSite) ? ' · Jan 2027' : ' · Dec 2026') : '')
+      (prices[m.name] ? ' · ' + (m.priceDate ?? ((m.dealer ?? m.url).startsWith(mechanicSite) ? 'Jan 2027' : 'Dec 2026')) : '')
     $('highest').textContent = m.lockOnly && m.lockChart ? 'Highest lock' : m.halo || m.lockOnly ? 'Estimated highest lock' : 'Full rise'
     const { frame, drive, length, track, min } = m
     const spacing = m === singlePost ? track + Number($('singleGap').value) : m.spacing
